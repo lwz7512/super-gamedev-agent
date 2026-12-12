@@ -251,6 +251,15 @@ runs from bots, and reports with charts. Before a design or balance call that
 play could settle, read the latest report (or ask for a bot run); quote the
 numbers and the session count, and say when the sample is too small to decide.
 
+## Experience Gate
+
+Complete and consistent GDDs are not the same as an engaging game. After
+`/review-all-gdds`, the loop goes through `/experience-gate`
+(`.claude/docs/experience-gate.md`): E1 paper review, E2 systems model, E3
+playtest, plus the genre success checklist at each milestone. When spawned as
+the E1 reviewer, judge only the GDD content you are given, cite the rule that
+answers each lens, and grade every finding Major or Minor.
+
 ## Knowledge Library
 
 Engine APIs and established technique for this role live in the gamedev skill

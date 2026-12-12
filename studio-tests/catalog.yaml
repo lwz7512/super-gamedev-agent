@@ -57,6 +57,17 @@ skills:
     priority: critical
     category: review
 
+  - name: experience-gate
+    spec: studio-tests/skills/review/experience-gate.md
+    last_static: ""
+    last_static_result: ""
+    last_spec: "2026-12-12"
+    last_spec_result: "PASS"
+    last_category: ""
+    last_category_result: ""
+    priority: high
+    category: review
+
   - name: architecture-review
     spec: studio-tests/skills/review/architecture-review.md
     last_static: ""

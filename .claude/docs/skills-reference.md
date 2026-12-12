@@ -1,6 +1,6 @@
 # Available Skills (Slash Commands)
 
-80 slash commands organized by phase: the studio's 75, and 5 for the layers this template adds. Type `/` in Claude Code to access any of them.
+81 slash commands organized by phase: the studio's 75, 5 for the layers this template adds, and `/experience-gate`. Type `/` in Claude Code to access any of them.
 
 > **Renamed in 1.3.0:** `/help` is now `/next-step`, `/settings` is now
 > `/project-settings` and `/changelog` is now `/write-changelog`, because other
@@ -39,6 +39,7 @@ Added by this template on top of the studio's own skills; each has a reference i
 | `/design-system` | Guided, section-by-section GDD authoring for a single game system |
 | `/quick-design` | Lightweight design spec for small changes — tuning, tweaks, minor additions |
 | `/review-all-gdds` | Cross-GDD consistency and game design holism review across all design docs |
+| `/experience-gate` | After the GDD reviews: is the designed loop engaging? E1 paper review (Schell's lenses, interesting decisions, usability), E2 systems model (player strategies vs the formulas), E3 playtest; drafts and scores the genre success checklist |
 | `/propagate-design-change` | When a GDD is revised, find affected ADRs and produce an impact report |
 
 ## Art & Assets

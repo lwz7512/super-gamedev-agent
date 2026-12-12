@@ -48,6 +48,18 @@ supplies **how to build it correctly** in the chosen engine.
   `.claude/library/scripts/validate-skills.py` checks them instead. Do not edit
   them in `.claude/skills/`: `library.sh sync` overwrites those copies.
 
+## Experience Gate (after the GDDs)
+
+GDD reviews check that the design is complete and consistent, not that it is
+fun. After `/review-all-gdds` and before `/create-architecture`, run
+`/experience-gate`: **E1** paper review (Schell's lenses, the
+interesting-decision test, usability heuristics), **E2** systems model
+(simulated player strategies against the GDD formulas), then **E3** playtest
+on the first playable build. `/gate-check technical-setup` reads E1/E2 and
+`/gate-check production` reads E3; a FAIL on any of them fails the gate. Each
+project also drafts a ten-point genre success checklist, scored at every
+`/milestone-review`. Reference: `.claude/docs/experience-gate.md`.
+
 ## Run-and-Verify Layer (Godot)
 
 Agents do not only read Godot code: they **play** it. `/play-verify` writes a

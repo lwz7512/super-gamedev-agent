@@ -178,6 +178,36 @@ phases:
         repeatable: true
         description: "Scan all GDDs for contradictions, undefined references, and mechanic conflicts. Run after /review-all-gdds, and again any time a GDD is added or revised mid-project."
 
+      # The Experience Gate: the reviews above check the GDDs are complete and
+      # consistent; these check the designed loop is engaging. Required at full
+      # (E1 also at standard) by the Systems Design → Technical Setup gate.
+      # The globs carry the distinctive `-experience-E<n>-` token from the
+      # record's file name (/experience-gate Phase 7), so a /gate-check report
+      # in the same folder cannot complete the step.
+      - id: experience-gate-e1
+        name: "Experience Gate E1 — Paper Review"
+        command: /experience-gate
+        required: true
+        artifact:
+          glob: "production/gate-checks/*-experience-E1-*.md"
+        description: "Run `/experience-gate e1`: an independent game-designer pass applies Schell's lenses, the interesting-decision test and usability heuristics to the MVP loop. No core decision may be Obvious or Blind."
+
+      - id: experience-gate-e2
+        name: "Experience Gate E2 — Systems Model"
+        command: /experience-gate
+        required: false
+        artifact:
+          glob: "production/gate-checks/*-experience-E2-*.md"
+        description: "Run `/experience-gate e2`: simulate the GDD formulas with four player strategies (ignorer, surface, intended, exploit) to prove the core skill pays and nothing dominates. Required by the gate at full; records 'not applicable' when no GDD has numeric rules."
+
+      - id: genre-checklist
+        name: "Genre Success Checklist"
+        command: /experience-gate
+        required: false
+        artifact:
+          glob: "production/genre-success-checklist.md"
+        description: "Run `/experience-gate checklist draft`: ten points that decide success in this genre, each tied to where this game answers it. Scored at every /milestone-review."
+
   technical-setup:
     label: "Technical Setup"
     description: "Architecture decisions, visual identity specification, accessibility foundations, engine validation"
@@ -337,6 +367,14 @@ phases:
           glob: "prototypes/*-vertical-slice/REPORT.md"
           min_count: 1
         description: "Build and playtest a vertical slice — a complete end-to-end pass through the core loop. Recommended before committing epics and stories to production. Skipping is a valid solo dev call but increases risk of late-stage design pivots. If built, must be played and documented before advancing."
+
+      - id: experience-gate-e3
+        name: "Experience Gate E3 — Playtest"
+        command: /experience-gate
+        required: false
+        artifact:
+          glob: "production/gate-checks/*-experience-E3-*.md"
+        description: "Run `/experience-gate e3` on the first playable build (prototype or vertical slice): 3+ testers who have not read the design, silent play, interest-curve log, GEQ/PXI and interview. The Pre-Production → Production gate reads it as the evidence that the core loop is fun; a FAIL there fails the gate."
 
   production:
     label: "Production"

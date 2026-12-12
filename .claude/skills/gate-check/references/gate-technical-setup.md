@@ -9,6 +9,8 @@
 - [ ] Systems index exists at `design/gdd/systems-index.md` with at least MVP systems enumerated
 - [ ] All MVP-tier GDDs exist in `design/gdd/` and individually pass `/design-review`
 - [ ] A cross-GDD review report exists in `design/gdd/` (from `/review-all-gdds`)
+- [ ] An Experience Gate **E1** record for the MVP loop exists at `production/gate-checks/*-experience-E1-*.md` (from `/experience-gate e1`; `.claude/docs/experience-gate.md`)
+- [ ] An Experience Gate **E2** record for the MVP loop exists at `production/gate-checks/*-experience-E2-*.md` (from `/experience-gate e2`) — a record stating "E2 not applicable" with its reason (no numeric rules in scope) satisfies this item
 
 **Quality Checks:**
 - [ ] All MVP GDDs pass individual design review (8 required sections, no MAJOR REVISION NEEDED verdict)
@@ -17,6 +19,8 @@
 - [ ] System dependencies are mapped in the systems index and are bidirectionally consistent
 - [ ] MVP priority tier is defined
 - [ ] No stale GDD references flagged (older GDDs updated to reflect decisions made in later GDDs)
+- [ ] **The designed loop is engaging, not just complete** — the newest E1 and E2 records' verdicts are PASS, or CONCERNS with an `Accepted risks` entry. A FAIL on either fails the gate (the core hypothesis broke on paper or in numbers; revise the GDDs and re-run). A NOT ASSESSED record leaves this item NOT ASSESSED. A missing record is the artifact item above, not a pass
+- [ ] Every E1/E2 follow-up appears in the affected GDD's Open Questions or in a named story (the record alone does not count)
 
 ## Workflow tier reductions
 
@@ -25,8 +29,8 @@ reduction for the resolved tier; items not named keep their status above.
 Reductions only ever *relax* a requirement — `workflow_overrides` is the
 only thing that adds one.
 
-- **`full`** — systems-index + all MVP GDDs at 8 sections + cross-GDD review report all required
-- **`standard`** — MVP GDDs validated at the **5 standard sections** (+ conditional Formulas); cross-GDD review report → recommended
+- **`full`** — systems-index + all MVP GDDs at 8 sections + cross-GDD review report + Experience Gate E1 and E2 records all required
+- **`standard`** — MVP GDDs validated at the **5 standard sections** (+ conditional Formulas); cross-GDD review report → recommended; Experience Gate **E1 required**, **E2 → recommended** (missing → CONCERNS). An E1 or E2 record that exists with FAIL still fails the gate: tiers relax what must exist, never what must work
 - **`minimal`** — **gate not applicable** — no gate between brief and code; auto-PASS with a note (see below)
 
 > **`minimal` "not applicable" gate.** The Systems Design → Technical Setup gate

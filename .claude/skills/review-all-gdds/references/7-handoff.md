@@ -19,6 +19,7 @@ Build the option list dynamically — only include options that apply:
 - `[_] Apply quick fix: [W-XX description] in [gdd-name].md — [effort estimate]` (one option per simple-edit warning; only for Warning-level, not Blocking)
 - `[_] Run /design-review [flagged-gdd-path] — address flagged warnings` (one per flagged GDD, if any)
 - `[_] Run /design-system [next-system] — next in design order` (always include, name the actual system)
+- `[_] Run /experience-gate e1 — check the designed loop is engaging, not just consistent (before architecture)` (include on PASS or CONCERNS on a review that ran both passes; mark it recommended when no `production/gate-checks/*-experience-E1-*.md` exists)
 - `[_] Run /create-architecture — begin architecture (verdict is PASS/CONCERNS)` (include only if the verdict is PASS or CONCERNS on a review that ran both passes — never on FAIL, NOT ASSESSED or a focus run)
 - `[_] Run /gate-check — validate Systems Design phase gate` (include if verdict is PASS on a review that ran both passes)
 - `[_] Stop here`

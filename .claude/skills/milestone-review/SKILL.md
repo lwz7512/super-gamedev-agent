@@ -3,7 +3,7 @@ name: milestone-review
 description: "Milestone progress review — completeness, quality metrics, risk, go/no-go recommendation. At checkpoints or before a deadline."
 argument-hint: "[milestone-name|current] [--review full|lean|solo]"
 user-invocable: true
-allowed-tools: Read, Glob, Grep, Write, Agent, AskUserQuestion, Bash(bash "*/.claude/skills/milestone-review/../../hooks/yaml-helper.sh" resolve_config *)
+allowed-tools: Read, Glob, Grep, Write, Edit, Agent, AskUserQuestion, Bash(bash "*/.claude/skills/milestone-review/../../hooks/yaml-helper.sh" resolve_config *)
 model: sonnet
 ---
 
@@ -183,6 +183,11 @@ the count moved.
 ### Cut Candidates (Can defer without compromising milestone)
 - [Feature and impact of cutting]
 
+## Experience and Genre Fit
+- **Experience Gate**: [newest E1 / E2 / E3 verdicts for this milestone's scope, with record paths — or "no record" per step]
+- **Genre success checklist**: [score per point 1–10: Strong / Partial / Missing, with the evidence cited — or "NOT ASSESSED: no production/genre-success-checklist.md; run /experience-gate checklist draft"]
+- **Missing points** → action items below; **two or more Missing among points 1–4** → a warning that must be resolved before the next milestone starts
+
 ## Go/No-Go Assessment
 
 **Recommendation**: [NOT ASSESSED / GO / CONDITIONAL GO / NO-GO]
@@ -241,6 +246,11 @@ Ask: "May I write this to `production/milestones/[milestone-name]-review.md`?"
 
 If yes, write the file, creating the directory if needed. Verdict: **COMPLETE** — milestone review saved.
 
+If `production/genre-success-checklist.md` exists and the review scored it, ask:
+"May I append this milestone's row to the review log in
+`production/genre-success-checklist.md`?" (the scoring rules are in
+`.claude/docs/experience-gate.md`, "Genre success checklist").
+
 If no, stop here. Verdict: **BLOCKED** — user declined write.
 
 ---
@@ -248,4 +258,5 @@ If no, stop here. Verdict: **BLOCKED** — user declined write.
 ## Phase 5: Next Steps
 
 - Run `/gate-check` for a formal phase gate verdict if this milestone marks a development phase boundary.
+- Run `/experience-gate` (E1 and E2 on the next tier's additions, E3 on this milestone's build) before the next tier's production starts.
 - Run `/sprint-plan` to adjust the next sprint based on the scope recommendations above (at `workflow: minimal`, which has no sprints, adjust the brief's build order instead).
