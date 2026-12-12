@@ -547,9 +547,8 @@ document.querySelectorAll('[data-filter]').forEach(function (input) {{
   <p class="tagline">Describe a game to Claude, and your AI studio helps you make it: from a first
   game in your browser to shipping with a team.</p>
   <div class="stats">{stats}</div>
-  <pre class="quickstart"><code>git clone git@github.com:{REPO}.git
-super-gamedev-agent/bin/new-game.sh ~/games/my-game godot
-cd ~/games/my-game &amp;&amp; claude      # then: "make me a game"</code></pre>
+  <p class="cta"><a class="cta-primary" href="#your-first-game">Make your first game →</a>
+  <a class="cta-secondary" href="#which-path-is-yours">Which path is yours?</a></p>
 </section>
 <h2 class="section-title">The seven layers</h2>
 <section class="layers">{grid}</section>

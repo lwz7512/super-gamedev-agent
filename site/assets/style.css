@@ -117,7 +117,6 @@ a.code-link:hover code { text-decoration: underline; }
 .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; box-shadow: var(--shadow); }
 .stat strong { display: block; font-size: 1.8rem; line-height: 1.1; }
 .stat span { color: var(--muted); font-size: 14px; }
-.quickstart { margin: 0 0 8px; }
 .pillars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 26px 0 10px; }
 .pillar { display: flex; flex-direction: column; gap: 4px; padding: 18px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--accent); text-decoration: none; color: var(--text); box-shadow: var(--shadow); }
 .pillar.studio { border-top-color: var(--studio); }
@@ -223,3 +222,10 @@ a.code-link:hover code { text-decoration: underline; }
   .card.lane-card:hover { box-shadow: 0 6px 22px color-mix(in srgb, var(--lane) 30%, rgb(0 0 0 / 60%)); }
 }
 @media (prefers-reduced-motion: reduce) { .card, .layer { transition: none; } .card:hover, .layer:hover { transform: none; } }
+/* home: the two calls to action under the stats (they jump into the README below) */
+.cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 8px; }
+.cta a { display: inline-block; padding: 10px 18px; border-radius: 10px; font-weight: 600; text-decoration: none; transition: box-shadow 0.15s ease, transform 0.15s ease; }
+.cta-primary { background: var(--accent); color: #fff; }
+.cta-secondary { border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.cta a:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgb(20 18 50 / 16%); }
+@media (prefers-reduced-motion: reduce) { .cta a { transition: none; } .cta a:hover { transform: none; } }
