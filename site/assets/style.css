@@ -214,3 +214,12 @@ a.code-link:hover code { text-decoration: underline; }
 /* guide cards share their phase-map lane's colour */
 .card.lane-card { border-left: 4px solid var(--lane); border-color: color-mix(in srgb, var(--lane) 45%, var(--border)); border-left-color: var(--lane); }
 .card.lane-card:hover { border-color: var(--lane); }
+/* cards lift on hover; a lane card's shadow takes its lane colour */
+.card, .layer { transition: box-shadow 0.15s ease, transform 0.15s ease, border-color 0.15s ease; }
+.card:hover, .layer:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgb(20 18 50 / 14%), 0 2px 6px rgb(20 18 50 / 8%); }
+.card.lane-card:hover { box-shadow: 0 6px 20px color-mix(in srgb, var(--lane) 28%, transparent), 0 2px 6px rgb(20 18 50 / 8%); }
+@media (prefers-color-scheme: dark) {
+  .card:hover, .layer:hover { box-shadow: 0 6px 22px rgb(0 0 0 / 55%); }
+  .card.lane-card:hover { box-shadow: 0 6px 22px color-mix(in srgb, var(--lane) 30%, rgb(0 0 0 / 60%)); }
+}
+@media (prefers-reduced-motion: reduce) { .card, .layer { transition: none; } .card:hover, .layer:hover { transform: none; } }
