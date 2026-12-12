@@ -23,6 +23,7 @@ that plug into its phases; each has a skill and a reference in `.claude/docs/`.
 | Phase | Added layer | What it adds there |
 |---|---|---|
 | 1 Concept, 2 Systems Design | Studio vault (`/studio-vault`) | Search earlier games' modules before designing a common system; read their lessons |
+| 2 Systems Design, 4 Pre-Production | Experience Gate (`/experience-gate`) | After the GDD reviews: is the designed loop engaging? E1 paper review and E2 systems model before architecture, E3 playtest on the first playable build; a genre success checklist scored at every milestone |
 | 3 Technical Setup | Run-and-verify, playtest data | `/setup-engine` offers the Godot test harness; `/playtest-data` installs telemetry |
 | 4 Pre-Production, 5 Production | Run-and-verify (`/play-verify`) | Every visible change is played from a scenario before its story closes |
 | 4 Pre-Production, 5 Production | Asset production (`/make-assets`) | Art and sound from specs, cleaned up, checked, imported, licensed |
@@ -370,7 +371,8 @@ not be checked.
 You create all the design documents that define how your game works. Nothing
 gets coded yet -- this is pure design. Each system identified in the systems
 index gets its own GDD, authored section by section, reviewed individually,
-and then all GDDs are cross-checked for consistency.
+and then all GDDs are cross-checked for consistency. Last, the Experience Gate
+checks that the loop the GDDs describe is engaging, not only complete.
 
 ### Phase 2 Pipeline
 
@@ -389,6 +391,14 @@ and then all GDDs are cross-checked for consistency.
        v
   Cross-GDD consistency + design theory review
   PASS / CONCERNS / NOT ASSESSED / FAIL
+       |
+       v
+/experience-gate e1  -->  /experience-gate e2
+       |                         |
+       v                         v
+  Paper review: Schell's    Systems model: player
+  lenses, interesting       strategies simulated
+  decisions, usability      against the GDD formulas
 ```
 
 ### Step 2.1: Author System GDDs
@@ -490,7 +500,50 @@ This reads ALL GDDs simultaneously and runs two analysis phases:
 
 **Output:** `design/gdd/gdd-cross-review-[date].md` with a verdict.
 
-### Step 2.5: Narrative Design (If Applicable)
+### Step 2.5: Experience Gate (Is the Loop Engaging?)
+
+The reviews above check that the GDDs are complete and consistent. They do not
+check that the game they describe is fun: a full set of approved GDDs can still
+describe a loop where the core skill is redundant. Before architecture, run:
+
+```
+/experience-gate e1
+/experience-gate e2
+```
+
+Every step tests one sentence you confirm first, the **core hypothesis**: "The
+loop is fun because the player [core skill], which [why it matters]."
+
+**E1 -- Paper review.** An independent `game-designer` subagent, which sees
+only the concept and the GDDs in scope and none of the earlier review
+conclusions, answers Schell's ten lenses (curiosity, surprise, meaningful
+choices, interest curve, skill vs chance, reward, economy, flow, problem
+solving, visible progress), classifies every decision in one cycle as
+**Interesting**, **Obvious** or **Blind**, and checks usability (can the player
+tell what can be interacted with, what each HUD element means, what changed).
+A core decision that is Obvious or Blind is a Major finding. You review its
+findings after it, so they are not anchored on your view.
+
+**E2 -- Systems model.** The GDD formulas, used exactly, are simulated with
+four player strategies: an **ignorer** who never uses the core skill, a
+**surface player** who uses only what the UI shows, the **intended player**,
+and an **exploit search**. It passes when the intended player clearly wins and
+the gap traces to the core skill, ignoring the skill costs, nothing dominates,
+values move enough between cycles, and nothing leaves its bounds. A game with no
+numeric rules records E2 as "not applicable" with the reason.
+
+**Output:** `production/gate-checks/[date]-experience-E1-[scope].md` and
+`…-E2-…`, each with graded findings (Major/Minor), a verdict (PASS / CONCERNS /
+FAIL / NOT ASSESSED) and follow-ups that are also added to the affected GDDs'
+Open Questions. A FAIL means the core hypothesis broke on paper or in numbers:
+revise the GDDs before architecture.
+
+Also draft the genre success checklist now: `/experience-gate checklist draft`
+writes `production/genre-success-checklist.md`, ten points that decide success
+in this genre, each tied to where your game answers it. It is scored at every
+milestone. Reference: [`.claude/docs/experience-gate.md`](../.claude/docs/experience-gate.md).
+
+### Step 2.6: Narrative Design (If Applicable)
 
 If your game has story, lore, or dialogue, this is when you build it:
 
@@ -514,6 +567,9 @@ If your game has story, lore, or dialogue, this is when you build it:
   NEEDED)
 - A cross-GDD review report from `/review-all-gdds` whose verdict is not FAIL —
   and not NOT ASSESSED, which means the GDDs could not be compared
+- Experience Gate E1 and E2 records whose verdicts are PASS, or CONCERNS with
+  the risks accepted (at `standard`, E2 is recommended; E1 stays required). A
+  FAIL in either fails the gate at every tier
 
 This is the `full` list. `standard` and `minimal` drop items; the gate's own
 file, `.claude/skills/gate-check/references/gate-technical-setup.md`, has the full
@@ -838,6 +894,24 @@ that is broken or not fun is a FAIL. At `workflow: minimal` the slice items
 drop: the gate asks instead whether the current build's core loop is fun and
 runs end to end.
 
+**Experience Gate E3.** Play the slice (or the first playable prototype) with
+the E3 method, then record it:
+
+```
+/experience-gate e3
+```
+
+Run once with no sessions, it prepares the kit and records NOT ASSESSED: an
+observer sheet for the interest-curve log (timestamped boredom, confusion and
+delight, with what was on screen), one questionnaire to use every time (GEQ
+core module or PXI), and five interview questions. Then run at least 3 testers
+who have not read the design, in silent play, and run it again to read the
+evidence. It passes when each tester notices and uses the core skill within 5
+minutes unprompted, explains a good outcome by it, does not describe it as
+instructions, and no flat stretch repeats across testers at the same point.
+Fewer than 3 testers caps the verdict at CONCERNS. A FAIL triggers a pivot
+review: `/playtest-report`, a GDD revision, then E1 on the changed systems.
+
 ### Phase 4 Gate
 
 ```
@@ -857,6 +931,11 @@ runs end to end.
 - Recommended, not blocking: a Vertical Slice built and played in at least one
   documented session. Skipped → CONCERNS; built but broken or not fun → FAIL;
   built but not yet played → NOT ASSESSED
+- The Experience Gate E3 record is the evidence that the core loop is fun:
+  PASS or accepted CONCERNS satisfies it, FAIL fails the gate, NOT ASSESSED
+  (nobody played) leaves it NOT ASSESSED, and no record at all is CONCERNS.
+  Recommended: the genre success checklist scored, with fewer than two Missing
+  among its points 1–4
 
 This is the `full` list. `standard` and `minimal` drop items; the gate's own
 file, `.claude/skills/gate-check/references/gate-production.md`, has the full
@@ -1026,7 +1105,12 @@ At milestone checkpoints:
 ```
 
 Produces feature completeness, quality metrics, risk assessment, and go/no-go
-recommendation.
+recommendation. It also scores the genre success checklist (each point Strong,
+Partial or Missing, citing evidence) and appends the row to its review log: every
+Missing point becomes an action item, and two or more Missing among points 1–4
+must be resolved before the next milestone starts. Before the next tier's
+production, run `/experience-gate` again: E1 and E2 on the additions, E3 on the
+new slice.
 
 ### Phase 5 Gate
 
@@ -1635,7 +1719,7 @@ conflicts go to `producer`.
 | `/project-settings` | View or change project config (rigor, review mode, ...) | Any |
 | `/skill-improve` | Improve a skill via test-fix-retest loop | Any |
 
-#### Game Design (6)
+#### Game Design (7)
 
 | Command | Purpose | Phase |
 |---------|---------|-------|
@@ -1644,6 +1728,7 @@ conflicts go to `producer`.
 | `/design-system` | Guided section-by-section GDD authoring | 2 |
 | `/quick-design` | Lightweight spec for small changes | 2+ |
 | `/review-all-gdds` | Cross-GDD consistency and design theory review | 2 |
+| `/experience-gate` | Is the designed loop engaging? E1 paper review, E2 systems model, E3 playtest; genre success checklist | 2, 4, milestones |
 | `/propagate-design-change` | Find ADRs/stories affected by GDD changes | 5 |
 
 #### UX and Interface (2)
@@ -1774,18 +1859,20 @@ conflicts go to `producer`.
 ```
 1. /design-review on each GDD (make sure they're solid)
 2. /review-all-gdds (cross-GDD consistency)
-3. /gate-check technical-setup
-4. /create-architecture + /architecture-decision (per major decision)
-5. /architecture-review
-6. /create-control-manifest
-7. /art-bible (sections 1–4 now) + /test-setup + /ux-design accessibility + /ux-design patterns
-8. /gate-check pre-production
-9. /ux-design per key screen + /ux-review
-10. /vertical-slice (recommended before committing to epics)
-11. /create-epics layer: foundation + /create-stories [slug] (define epics, break into stories)
-12. /sprint-plan new
-13. /gate-check production
-14. /story-readiness -> implement -> /story-done (story lifecycle)
+3. /experience-gate e1 + e2 (is the designed loop engaging?) + checklist draft
+4. /gate-check technical-setup
+5. /create-architecture + /architecture-decision (per major decision)
+6. /architecture-review
+7. /create-control-manifest
+8. /art-bible (sections 1–4 now) + /test-setup + /ux-design accessibility + /ux-design patterns
+9. /gate-check pre-production
+10. /ux-design per key screen + /ux-review
+11. /vertical-slice (recommended before committing to epics)
+12. /experience-gate e3 (3+ fresh testers play the slice)
+13. /create-epics layer: foundation + /create-stories [slug] (define epics, break into stories)
+14. /sprint-plan new
+15. /gate-check production
+16. /story-readiness -> implement -> /story-done (story lifecycle)
 ```
 
 ### Workflow 3: "I need to add a complex feature mid-production"

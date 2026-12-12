@@ -44,6 +44,8 @@ GUIDE_GROUPS = [
 GUIDES = {
     "docs/WORKFLOW-GUIDE.md": ("guide/workflow.html", "Workflow guide",
         "Zero to a shipped game: the seven phases, the default minimal path, every command, and where the added layers plug in.", "Getting started"),
+    ".claude/docs/experience-gate.md": ("guide/experience-gate.html", "Experience Gate",
+        "After the GDD reviews: is the designed loop engaging? Paper review, systems model, playtest, and a genre success checklist.", "Getting started"),
     "docs/CCGS-README.md": ("guide/studio.html", "Studio layer tour",
         "The full Claude Code Game Studios feature tour: hooks, rules, rigor tiers and studio mode.", "Getting started"),
     "docs/COLLABORATIVE-DESIGN-PRINCIPLE.md": ("guide/collaboration.html", "Collaboration protocol",
