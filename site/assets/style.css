@@ -211,3 +211,6 @@ a.code-link:hover code { text-decoration: underline; }
 @media (prefers-color-scheme: dark) {
   .verify { --lane: #5fd49c; } .assets { --lane: #d99cf0; } .playtest { --lane: #7cc0f2; } .vault { --lane: #f0c46a; } .evals { --lane: #a996ff; }
 }
+/* guide cards share their phase-map lane's colour */
+.card.lane-card { border-left: 4px solid var(--lane); border-color: color-mix(in srgb, var(--lane) 45%, var(--border)); border-left-color: var(--lane); }
+.card.lane-card:hover { border-color: var(--lane); }

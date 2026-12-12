@@ -16,6 +16,7 @@ Needs:  the `markdown` package (pip install markdown)
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import posixpath
@@ -112,6 +113,11 @@ GUIDE_MAPS = {
                 (1, 7, "any", "Is it still one system? Integrity checks, self-tests, behaviour runs")]),
         ]),
 }
+
+# The stylesheet link carries a hash of the file, so a browser holding an older
+# cached copy (GitHub Pages lets it keep one for 10 minutes) fetches the new
+# one as soon as the CSS changes, instead of styling new HTML with old rules.
+CSS_VERSION = hashlib.sha256((ROOT / "site/assets/style.css").read_bytes()).hexdigest()[:10]
 
 LIBRARY_CATEGORIES = {
     "router": ("Router", "The entry point: detects the engine and names the 2-3 skills a request needs."),
@@ -410,7 +416,7 @@ class Site:
 <meta property="og:title" content="{html.escape(full_title, quote=True)}">
 <meta property="og:description" content="{html.escape(description[:155], quote=True)}">
 <link rel="icon" href="{ICON}">
-<link rel="stylesheet" href="{u('assets/style.css')}">
+<link rel="stylesheet" href="{u('assets/style.css')}?v={CSS_VERSION}">
 </head>
 <body>
 <header class="site-header">
@@ -557,8 +563,11 @@ cd ~/games/my-game &amp;&amp; claude      # then: "make me a game"</code></pre>
         here = "guide/index.html"
         sections = ""
         for group, lead in GUIDE_GROUPS:
+            # A card takes its lane's colour from the phase map above it, so the two read as one.
+            lane = {src: colour for src, colour, _, _ in GUIDE_MAPS.get(group, ("", []))[1]}
             cards = "".join(
-                f'<a class="card" href="{self.url(here, d.out)}"><span class="card-title">{html.escape(d.title)}</span>'
+                f'<a class="card{" lane-card " + lane[d.src] if d.src in lane else ""}" href="{self.url(here, d.out)}">'
+                f'<span class="card-title">{html.escape(d.title)}</span>'
                 f'<span class="card-text">{html.escape(d.summary)}</span></a>' for d in self.docs["guide"] if d.group == group)
             sections += (f'<section class="group"><h2>{group}</h2><p class="lead">{lead}</p>'
                          f'{self.phase_map(here, group)}<div class="cards">{cards}</div></section>')
