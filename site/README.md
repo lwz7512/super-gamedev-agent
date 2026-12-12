@@ -59,7 +59,11 @@ GitHub Pages. Nothing is published from a local build.
 ## Common changes
 
 - **Add a guide page:** add the repo doc to `GUIDES` in `build.py` with its
-  site path, title, one-line summary and group.
+  site path, title, one-line summary and group. If the group has a phase map
+  on the guides index (`GUIDE_MAPS`: phases as columns, one lane per guide,
+  with when to read it and where it applies), add a lane for it too, and keep
+  the lanes in the same order as the cards. The build stops if a lane names a
+  doc that is not a guide or a phase outside 1–7.
 - **Add a skill or agent:** nothing to do here. Its page appears on the next
   build; list it in `skills-reference.md` or `agent-roster.md` to group it.
 - **Change a page's text:** edit the source file from the table above.

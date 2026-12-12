@@ -44,20 +44,20 @@ GUIDE_GROUPS = [
 GUIDES = {
     "docs/WORKFLOW-GUIDE.md": ("guide/workflow.html", "Workflow guide",
         "Zero to a shipped game: the seven phases, the default minimal path, every command, and where the added layers plug in.", "Getting started"),
+    "docs/COLLABORATIVE-DESIGN-PRINCIPLE.md": ("guide/collaboration.html", "Collaboration protocol",
+        "Question, options, decision, draft, approval: how the agents work with you instead of for you.", "Getting started"),
     ".claude/docs/experience-gate.md": ("guide/experience-gate.html", "Experience Gate",
         "After the GDD reviews: is the designed loop engaging? Paper review, systems model, playtest, and a genre success checklist.", "Getting started"),
     "docs/CCGS-README.md": ("guide/studio.html", "Studio layer tour",
         "The full Claude Code Game Studios feature tour: hooks, rules, rigor tiers and studio mode.", "Getting started"),
-    "docs/COLLABORATIVE-DESIGN-PRINCIPLE.md": ("guide/collaboration.html", "Collaboration protocol",
-        "Question, options, decision, draft, approval: how the agents work with you instead of for you.", "Getting started"),
+    ".claude/docs/studio-vault.md": ("guide/studio-vault.html", "Studio vault",
+        "Memory across games: reusable modules with tests, lessons with evidence, and addenda to library skills.", "Layers"),
     ".claude/docs/godot-verify.md": ("guide/godot-verify.html", "Run-and-verify (Godot)",
         "Scenarios that play the game: scripted input, live-node checks, errors, screenshots, filmstrips, determinism.", "Layers"),
     ".claude/docs/asset-forge.md": ("guide/asset-forge.html", "Asset production",
         "Generate, clean up, check, import and license game art and sound: OpenArt, ElevenLabs, sfxr, placeholders.", "Layers"),
     ".claude/docs/playtest-data.md": ("guide/playtest-data.html", "Playtest data",
         "Telemetry, in-game feedback, simulation bots and playtest reports: where players quit, die and get stuck.", "Layers"),
-    ".claude/docs/studio-vault.md": ("guide/studio-vault.html", "Studio vault",
-        "Memory across games: reusable modules with tests, lessons with evidence, and addenda to library skills.", "Layers"),
     ".claude/docs/evals.md": ("guide/evals.html", "Evals",
         "Static integrity checks, layer self-tests and behaviour evals of real Claude runs: is it still one system?", "Layers"),
     "docs/skill-flow-diagrams.md": ("guide/skill-flows.html", "Skill flow diagrams",
@@ -66,6 +66,51 @@ GUIDES = {
         "The awesome-gamedev-agent-skills catalog: how the router picks skills and what each engine covers.", "Reference"),
     ".claude/library/docs/VERSION-SUPPORT.md": ("guide/engine-versions.html", "Engine versions",
         "The engine releases every library skill is checked against.", "Reference"),
+}
+
+# Phase maps on the guides index: where in the seven phases each guide applies,
+# so the cards read as one system with an order, not a pile of documents.
+# Each lane: (guide repo path, colour key, when to read it, segments). A segment
+# is (first phase, last phase, kind, label); phases are 1-7, kind is "bar"
+# (throughout those phases), "point" (a checkpoint) or "any" (any time).
+# Keep the facts in step with docs/WORKFLOW-GUIDE.md ("Layers in This Template").
+PHASES = ["Concept", "Systems Design", "Technical Setup", "Pre-Production", "Production", "Polish", "Release"]
+GUIDE_MAPS = {
+    "Getting started": (
+        "Read them in this order. The workflow guide is the map; the protocol is how every step on it talks to you; "
+        "the Experience Gate is the checkpoint after design; the studio tour is what runs underneath.",
+        [
+            ("docs/WORKFLOW-GUIDE.md", "studio", "Read first", [
+                (1, 7, "bar", "The map: every phase, its commands and the gate that closes it")]),
+            ("docs/COLLABORATIVE-DESIGN-PRINCIPLE.md", "knowledge", "Read second", [
+                (1, 7, "bar", "Every step: question → options → decision → draft → approval")]),
+            (".claude/docs/experience-gate.md", "evals", "When the GDDs are reviewed", [
+                (2, 2, "point", "E1 · E2 before architecture"),
+                (4, 4, "point", "E3 playtest the slice"),
+                (5, 6, "bar", "Genre checklist at each milestone")]),
+            ("docs/CCGS-README.md", "base", "When you want to customize", [
+                (1, 7, "any", "Under the hood: agents, hooks, rules, rigor tiers, studio mode")]),
+        ]),
+    "Layers": (
+        "Each layer joins the pipeline at its own phases. Run-and-verify and playtest data are Godot-only; "
+        "evals check the studio itself, not your game.",
+        [
+            (".claude/docs/studio-vault.md", "vault", "Before building a common system", [
+                (1, 2, "bar", "Search earlier games' modules and lessons"),
+                (5, 6, "point", "Harvest lessons and modules after milestones")]),
+            (".claude/docs/godot-verify.md", "verify", "Before closing a visible story", [
+                (3, 3, "point", "Harness offered by /setup-engine"),
+                (4, 5, "bar", "Play every visible change from a scenario")]),
+            (".claude/docs/asset-forge.md", "assets", "When you need art or sound", [
+                (4, 5, "bar", "Art and sound from specs, checked and imported"),
+                (7, 7, "point", "Licence ledger check")]),
+            (".claude/docs/playtest-data.md", "playtest", "Once the game is playable", [
+                (3, 3, "point", "Install telemetry"),
+                (5, 6, "bar", "Bots, tester sessions, F8 feedback, reports"),
+                (7, 7, "point", "Threshold check")]),
+            (".claude/docs/evals.md", "evals", "After updating or editing the studio", [
+                (1, 7, "any", "Is it still one system? Integrity checks, self-tests, behaviour runs")]),
+        ]),
 }
 
 LIBRARY_CATEGORIES = {
@@ -515,7 +560,8 @@ cd ~/games/my-game &amp;&amp; claude      # then: "make me a game"</code></pre>
             cards = "".join(
                 f'<a class="card" href="{self.url(here, d.out)}"><span class="card-title">{html.escape(d.title)}</span>'
                 f'<span class="card-text">{html.escape(d.summary)}</span></a>' for d in self.docs["guide"] if d.group == group)
-            sections += f'<section class="group"><h2>{group}</h2><p class="lead">{lead}</p><div class="cards">{cards}</div></section>'
+            sections += (f'<section class="group"><h2>{group}</h2><p class="lead">{lead}</p>'
+                         f'{self.phase_map(here, group)}<div class="cards">{cards}</div></section>')
         self.page(here, "Guides", "Guides to the Super Gamedev Agent studio, its layers and the knowledge library.",
                   f'<h1>Guides</h1><p class="lead">Long-form documentation from the repo.</p>{sections}', "guide")
         for d in self.docs["guide"]:
@@ -524,6 +570,32 @@ cd ~/games/my-game &amp;&amp; claude      # then: "make me a game"</code></pre>
                     f'<p class="source"><a href="{BLOB}/{d.src}">{d.src}</a></p><article class="prose">{body}</article>')
             self.page(d.out, d.title, d.summary, main, "guide", aside=self.toc(tokens))
         return 1 + len(self.docs["guide"])
+
+    def phase_map(self, here: str, group: str) -> str:
+        """The GUIDE_MAPS figure for one guide group: phases as columns, one lane per guide."""
+        if group not in GUIDE_MAPS:
+            return ""
+        caption, lanes = GUIDE_MAPS[group]
+        n = len(PHASES)
+        cells = ['<div class="pm-corner">Phase</div>'] + [
+            f'<div class="pm-phase" style="grid-column:{i + 2}"><b>{i + 1}</b> {html.escape(p)}</div>'
+            for i, p in enumerate(PHASES)]
+        for row, (src, colour, when, segments) in enumerate(lanes, start=2):
+            doc = self.by_src.get(src)
+            if doc is None:
+                sys.exit(f"build: GUIDE_MAPS names {src}, which is not a guide")
+            cells.append(f'<a class="pm-lane {colour}" style="grid-row:{row}" href="{self.url(here, doc.out)}">'
+                         f'<b>{html.escape(doc.title)}</b><span>{html.escape(when)}</span></a>')
+            for first, last, kind, label in segments:
+                if not (1 <= first <= last <= n):
+                    sys.exit(f"build: GUIDE_MAPS {src}: phases {first}-{last} out of range")
+                cells.append(f'<div class="pm-seg pm-{kind} {colour}" style="grid-row:{row};grid-column:{first + 1}/{last + 2}">'
+                             f'{html.escape(label)}</div>')
+        legend = ('<span class="pm-key pm-bar">throughout</span><span class="pm-key pm-point">checkpoint</span>'
+                  '<span class="pm-key pm-any">any time</span>')
+        return (f'<figure class="phase-map"><div class="pm-scroll"><div class="pm-grid" '
+                f'style="grid-template-columns:150px repeat({n},minmax(84px,1fr))">{"".join(cells)}</div></div>'
+                f'<figcaption>{html.escape(caption)}<span class="pm-legend">{legend}</span></figcaption></figure>')
 
     def detail_pages(self) -> int:
         n = 0
