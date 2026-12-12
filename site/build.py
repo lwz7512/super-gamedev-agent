@@ -85,7 +85,7 @@ GUIDE_MAPS = {
                 (1, 7, "bar", "The map: every phase, its commands and the gate that closes it")]),
             ("docs/COLLABORATIVE-DESIGN-PRINCIPLE.md", "knowledge", "Read second", [
                 (1, 7, "bar", "Every step: question → options → decision → draft → approval")]),
-            (".claude/docs/experience-gate.md", "evals", "After the GDD reviews, again on the first build", [
+            (".claude/docs/experience-gate.md", "gate", "After the GDD reviews, again on the first build", [
                 (2, 2, "point", "E1 · E2, draft the genre checklist"),
                 (4, 4, "point", "E3 playtest the slice"),
                 (5, 6, "bar", "Score the checklist at each milestone")]),

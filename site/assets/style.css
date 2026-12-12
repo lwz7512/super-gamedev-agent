@@ -206,9 +206,9 @@ a.code-link:hover code { text-decoration: underline; }
 .pm-key.pm-point::before { border: 2px solid var(--accent); border-radius: 8px; }
 .pm-key.pm-any::before { border: 1px dashed var(--accent); }
 .studio { --lane: var(--studio); } .knowledge { --lane: var(--knowledge); } .base { --lane: var(--muted); }
-.verify { --lane: #2f9e6e; } .assets { --lane: #b65bd6; } .playtest { --lane: #2c8fd6; } .vault { --lane: #c9932a; } .evals { --lane: #6d4cff; }
+.verify { --lane: #2f9e6e; } .assets { --lane: #b65bd6; } .playtest { --lane: #2c8fd6; } .vault { --lane: #c9932a; } .evals { --lane: #6d4cff; } .gate { --lane: #0d9488; }
 @media (prefers-color-scheme: dark) {
-  .verify { --lane: #5fd49c; } .assets { --lane: #d99cf0; } .playtest { --lane: #7cc0f2; } .vault { --lane: #f0c46a; } .evals { --lane: #a996ff; }
+  .verify { --lane: #5fd49c; } .assets { --lane: #d99cf0; } .playtest { --lane: #7cc0f2; } .vault { --lane: #f0c46a; } .evals { --lane: #a996ff; } .gate { --lane: #5eead4; }
 }
 /* guide cards share their phase-map lane's colour */
 .card.lane-card { border-left: 4px solid var(--lane); border-color: color-mix(in srgb, var(--lane) 45%, var(--border)); border-left-color: var(--lane); }
