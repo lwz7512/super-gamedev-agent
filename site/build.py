@@ -416,6 +416,7 @@ class Site:
 <meta property="og:title" content="{html.escape(full_title, quote=True)}">
 <meta property="og:description" content="{html.escape(description[:155], quote=True)}">
 <link rel="icon" href="{ICON}">
+<script>try {{ var t = localStorage.getItem('sga-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; }} catch (e) {{}}</script>
 <link rel="stylesheet" href="{u('assets/style.css')}?v={CSS_VERSION}">
 </head>
 <body>
@@ -423,6 +424,10 @@ class Site:
   <div class="bar">
     <a class="brand" href="{u('index.html')}"><span class="logo" aria-hidden="true"></span>Super Gamedev Agent</a>
     <nav class="nav">{nav_html}<a href="{GITHUB}" class="gh">GitHub</a></nav>
+    <button type="button" class="theme-toggle" aria-label="Switch between day and night mode" title="Switch between day and night mode">
+      <svg class="moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.7 14.6A8.5 8.5 0 0 1 9.4 3.3a.6.6 0 0 0-.8-.7A9.7 9.7 0 1 0 21.4 15.4a.6.6 0 0 0-.7-.8z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>
+    </button>
   </div>
 </header>
 {layout}
@@ -447,6 +452,26 @@ document.querySelectorAll('[data-filter]').forEach(function (input) {{
     if (count) count.textContent = q ? shown + ' match' + (shown === 1 ? '' : 'es') : '';
   }});
 }});
+</script>
+<script>
+(function () {{
+  var root = document.documentElement, btn = document.querySelector('.theme-toggle');
+  if (!btn) return;
+  var system = window.matchMedia('(prefers-color-scheme: dark)');
+  function isDark() {{ return root.dataset.theme ? root.dataset.theme === 'dark' : system.matches; }}
+  function label() {{
+    var text = isDark() ? 'Switch to day mode' : 'Switch to night mode';
+    btn.setAttribute('aria-label', text); btn.title = text;
+  }}
+  btn.addEventListener('click', function () {{
+    var next = isDark() ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try {{ localStorage.setItem('sga-theme', next); }} catch (e) {{}}
+    label();
+  }});
+  if (system.addEventListener) system.addEventListener('change', label);
+  label();
+}})();
 </script>
 </body>
 </html>

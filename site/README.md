@@ -69,3 +69,10 @@ GitHub Pages. Nothing is published from a local build.
 - **Change a page's text:** edit the source file from the table above.
 - **Change the look:** `assets/style.css`, or the page template in
   `Site.page()` in `build.py`.
+- **Add a dark-mode colour:** write it twice, as the existing rules do: once
+  inside `@media (prefers-color-scheme: dark)` under
+  `:root:not([data-theme="light"])` (the system is dark and the reader has not
+  chosen day mode), and once under `:root[data-theme="dark"]` (the reader chose
+  night mode). The day/night button in the header sets `data-theme` on `<html>`
+  and remembers it in `localStorage` (`sga-theme`); with no choice saved, the
+  site follows the system.
