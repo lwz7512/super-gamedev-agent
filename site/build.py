@@ -586,7 +586,8 @@ document.querySelectorAll('[data-filter]').forEach(function (input) {{
         caption, lanes = GUIDE_MAPS[group]
         n = len(PHASES)
         cells = ['<div class="pm-corner">Phase</div>'] + [
-            f'<div class="pm-phase" style="grid-column:{i + 2}"><b>{i + 1}</b> {html.escape(p)}</div>'
+            f'<div class="pm-phase{" first" if i == 0 else " last" if i == n - 1 else ""}" style="grid-column:{i + 2}">'
+            f'<b>{i + 1}</b> {html.escape(p)}</div>'
             for i, p in enumerate(PHASES)]
         for row, (src, colour, when, segments) in enumerate(lanes, start=2):
             doc = self.by_src.get(src)
