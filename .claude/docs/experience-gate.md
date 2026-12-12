@@ -1,17 +1,76 @@
 # Experience Gate and Genre Success Checklist
 
-The crucial step after the GDDs are written and reviewed. `/design-review`,
-`/review-all-gdds` and `/consistency-check` check that each GDD is complete
-and consistent with the others. **None of them checks whether the game is
-engaging.** A full set of approved GDDs can still describe a boring game: the
-lesson this gate comes from is a project whose 31 GDDs all passed review and
-whose vertical slice still failed on fun, because the clue system the loop was
-built around was redundant (the price panel alone was enough to play well).
+**What it is.** A check that the game your GDDs describe is *fun*, run after
+the GDDs pass review and before any architecture or code. The GDD reviews
+(`/design-review`, `/review-all-gdds`, `/consistency-check`) check that the
+documents are complete and agree with each other. **None of them checks
+whether the game is engaging.**
 
-Skill: `/experience-gate` (`e1`, `e2`, `e3`, `checklist`).
-Records: `production/gate-checks/YYYY-MM-DD-experience-E<n>-<scope>.md`.
-Checklist: `production/genre-success-checklist.md`, from
-`.claude/docs/templates/genre-success-checklist.md`.
+**Why it exists.** It comes from a project where all 31 GDDs passed review and
+the vertical slice still failed on fun. Players ignored the clue system the
+whole loop was built around, because the price panel alone was enough to play
+well. That is the kind of flaw this gate is built to catch on paper and in
+numbers, before weeks go into building it.
+
+## How to run it
+
+**Before you start**, have: the MVP GDDs passed by `/design-review`, a
+`/review-all-gdds` report that is not FAIL, and the core loop named in
+`design/gdd/game-concept.md`. At `workflow: minimal`, `design/game-brief.md`
+is enough.
+
+**Design phase, before architecture:**
+
+1. **`/experience-gate e1`**, right after `/review-all-gdds`.
+   You confirm the core hypothesis sentence, then read the independent
+   reviewer's findings and mark any you dispute.
+   *You get:* the E1 record (paper review).
+2. **`/experience-gate e2`**, once E1 is done.
+   You pick the tool (Godot bots, a Python model or Machinations) and, on the
+   first run, set how big a win counts as "clearly".
+   *You get:* the E2 record, or "not applicable" if no GDD has numbers.
+3. **`/experience-gate checklist draft`**, at the same time.
+   You approve or edit ten success points for your genre.
+   *You get:* `production/genre-success-checklist.md`.
+4. **`/gate-check technical-setup`**.
+   It reads the E1 and E2 records. On CONCERNS, you decide whether to accept
+   the risks.
+   *You get:* the go-ahead to start architecture.
+
+**First playable build (prototype or vertical slice):**
+
+5. **`/experience-gate e3`**, run twice.
+   The first run gives you the tester kit. Play the build with 3 or more
+   people who have not read the design. The second run reads their logs,
+   questionnaire scores and interview notes.
+   *You get:* the E3 record (playtest).
+6. **`/gate-check production`**.
+   It reads the E3 record as the proof that the core loop is fun.
+   *You get:* the go-ahead to start production.
+
+**Every milestone:**
+
+7. **`/milestone-review`**.
+   It scores each checklist point Strong, Partial or Missing, citing the
+   evidence.
+   *You get:* a scored row in the checklist's review log, and an action item
+   for each Missing point.
+
+**Reading a verdict.**
+
+- **PASS**: go to the next step.
+- **CONCERNS**: every Major finding gets an owner and a planned fix. Accept
+  them explicitly, then go on.
+- **FAIL**: stop. Revise the GDDs the findings name, then run E1 again on the
+  changed systems.
+- **NOT ASSESSED**: something was missing (no GDDs in scope, nobody played).
+  Supply it and run the step again; it never counts as a pass.
+
+**Where things land.** Each step writes
+`production/gate-checks/YYYY-MM-DD-experience-E<n>-<scope>.md`, and only
+after you approve it. Every follow-up is also added to the affected GDD's Open
+Questions, so it cannot live only in the record. The rest of this page is the
+reference for each step: its method, its pass criteria and its sources.
 
 ## The three steps
 
