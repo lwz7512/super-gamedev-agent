@@ -79,16 +79,16 @@ PHASES = ["Concept", "Systems Design", "Technical Setup", "Pre-Production", "Pro
 GUIDE_MAPS = {
     "Getting started": (
         "Read them in this order. The workflow guide is the map; the protocol is how every step on it talks to you; "
-        "the Experience Gate is the checkpoint after design; the studio tour is what runs underneath.",
+        "the Experience Gate checks the design is fun, first on paper and then in play; the studio tour is what runs underneath.",
         [
             ("docs/WORKFLOW-GUIDE.md", "studio", "Read first", [
                 (1, 7, "bar", "The map: every phase, its commands and the gate that closes it")]),
             ("docs/COLLABORATIVE-DESIGN-PRINCIPLE.md", "knowledge", "Read second", [
                 (1, 7, "bar", "Every step: question → options → decision → draft → approval")]),
-            (".claude/docs/experience-gate.md", "evals", "When the GDDs are reviewed", [
-                (2, 2, "point", "E1 · E2 before architecture"),
+            (".claude/docs/experience-gate.md", "evals", "After the GDD reviews, again on the first build", [
+                (2, 2, "point", "E1 · E2, draft the genre checklist"),
                 (4, 4, "point", "E3 playtest the slice"),
-                (5, 6, "bar", "Genre checklist at each milestone")]),
+                (5, 6, "bar", "Score the checklist at each milestone")]),
             ("docs/CCGS-README.md", "base", "When you want to customize", [
                 (1, 7, "any", "Under the hood: agents, hooks, rules, rigor tiers, studio mode")]),
         ]),
@@ -96,7 +96,7 @@ GUIDE_MAPS = {
         "Each layer joins the pipeline at its own phases. Run-and-verify and playtest data are Godot-only; "
         "evals check the studio itself, not your game.",
         [
-            (".claude/docs/studio-vault.md", "vault", "Before building a common system", [
+            (".claude/docs/studio-vault.md", "vault", "Before a common system; after each milestone", [
                 (1, 2, "bar", "Search earlier games' modules and lessons"),
                 (5, 6, "point", "Harvest lessons and modules after milestones")]),
             (".claude/docs/godot-verify.md", "verify", "Before closing a visible story", [
@@ -105,7 +105,7 @@ GUIDE_MAPS = {
             (".claude/docs/asset-forge.md", "assets", "When you need art or sound", [
                 (4, 5, "bar", "Art and sound from specs, checked and imported"),
                 (7, 7, "point", "Licence ledger check")]),
-            (".claude/docs/playtest-data.md", "playtest", "Once the game is playable", [
+            (".claude/docs/playtest-data.md", "playtest", "Set up early, used once it is playable", [
                 (3, 3, "point", "Install telemetry"),
                 (5, 6, "bar", "Bots, tester sessions, F8 feedback, reports"),
                 (7, 7, "point", "Threshold check")]),
