@@ -48,7 +48,7 @@ GUIDES = {
     "docs/COLLABORATIVE-DESIGN-PRINCIPLE.md": ("guide/collaboration.html", "Collaboration protocol",
         "Question, options, decision, draft, approval: how the agents work with you instead of for you.", "Getting started"),
     ".claude/docs/experience-gate.md": ("guide/experience-gate.html", "Experience Gate",
-        "After the GDD reviews: is the designed loop engaging? Paper review, systems model, playtest, and a genre success checklist.", "Getting started"),
+        "After the GDD reviews: is the designed loop engaging? Paper review, systems model, playtest, a genre success checklist, and a panel of simulated players with their own tastes.", "Getting started"),
     "docs/CCGS-README.md": ("guide/studio.html", "Studio layer tour",
         "The full Claude Code Game Studios feature tour: hooks, rules, rigor tiers and studio mode.", "Getting started"),
     ".claude/docs/studio-vault.md": ("guide/studio-vault.html", "Studio vault",
@@ -86,8 +86,8 @@ GUIDE_MAPS = {
             ("docs/COLLABORATIVE-DESIGN-PRINCIPLE.md", "knowledge", "Read second", [
                 (1, 7, "bar", "Every step: question → options → decision → draft → approval")]),
             (".claude/docs/experience-gate.md", "gate", "After the GDD reviews, again on the first build", [
-                (2, 2, "point", "E1 · E2, draft the genre checklist"),
-                (4, 4, "point", "E3 playtest the slice"),
+                (2, 2, "point", "E1 · E2, genre checklist, panel on paper"),
+                (4, 4, "point", "Panel on the build, E3 on the slice"),
                 (5, 6, "bar", "Score the checklist at each milestone")]),
             ("docs/CCGS-README.md", "base", "When you want to customize", [
                 (1, 7, "any", "Under the hood: agents, hooks, rules, rigor tiers, studio mode")]),

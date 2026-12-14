@@ -23,7 +23,7 @@ that plug into its phases; each has a skill and a reference in `.claude/docs/`.
 | Phase | Added layer | What it adds there |
 |---|---|---|
 | 1 Concept, 2 Systems Design | Studio vault (`/studio-vault`) | Search earlier games' modules before designing a common system; read their lessons |
-| 2 Systems Design, 4 Pre-Production | Experience Gate (`/experience-gate`) | After the GDD reviews: is the designed loop engaging? E1 paper review and E2 systems model before architecture, E3 playtest on the first playable build; a genre success checklist scored at every milestone |
+| 2 Systems Design, 4 Pre-Production | Experience Gate (`/experience-gate`) | After the GDD reviews: is the designed loop engaging? E1 paper review and E2 systems model before architecture, E3 playtest on the first playable build; a genre success checklist scored at every milestone. `/playtest-panel` adds simulated players with their own tastes: on the design after E1, on the build before E3, calibrated after it |
 | 3 Technical Setup | Run-and-verify, playtest data | `/setup-engine` offers the Godot test harness; `/playtest-data` installs telemetry |
 | 4 Pre-Production, 5 Production | Run-and-verify (`/play-verify`) | Every visible change is played from a scenario before its story closes |
 | 4 Pre-Production, 5 Production | Asset production (`/make-assets`) | Art and sound from specs, cleaned up, checked, imported, licensed |
@@ -543,6 +543,15 @@ writes `production/genre-success-checklist.md`, ten points that decide success
 in this genre, each tied to where your game answers it. It is scored at every
 milestone. Reference: [`.claude/docs/experience-gate.md`](../.claude/docs/experience-gate.md).
 
+**Optional: a playtest panel.** E1 has one reviewer; none of the steps asks
+*for whom* the loop is fun. `/playtest-panel paper` runs a saved panel of
+simulated players (`design/playtest-personas.md`), each a `playtester` agent
+with its own tastes, patience and skill: by default two from the target
+audience, one adjacent, one outside it and one stress persona chosen by genre.
+It reports where they agree, where taste splits them, and any target-audience
+persona who would quit. Records are labelled simulated and never count as E3
+testers.
+
 ### Step 2.6: Narrative Design (If Applicable)
 
 If your game has story, lore, or dialogue, this is when you build it:
@@ -911,6 +920,11 @@ minutes unprompted, explains a good outcome by it, does not describe it as
 instructions, and no flat stretch repeats across testers at the same point.
 Fewer than 3 testers caps the verdict at CONCERNS. A FAIL triggers a pivot
 review: `/playtest-report`, a GDD revision, then E1 on the changed systems.
+
+Before booking testers, `/playtest-panel build` lets the panel react to the
+slice's `/play-verify` screenshots and `/playtest-data` reports; its watch list
+goes into the E3 observer sheet as "predicted by the panel". After E3,
+`/playtest-panel calibrate` checks which personas predicted the real testers.
 
 ### Phase 4 Gate
 
@@ -1729,6 +1743,7 @@ conflicts go to `producer`.
 | `/quick-design` | Lightweight spec for small changes | 2+ |
 | `/review-all-gdds` | Cross-GDD consistency and design theory review | 2 |
 | `/experience-gate` | Is the designed loop engaging? E1 paper review, E2 systems model, E3 playtest; genre success checklist | 2, 4, milestones |
+| `/playtest-panel` | Simulated players with their own tastes play the design or the build; taste splits, alarms, E3 watch list | 2, 4 |
 | `/propagate-design-change` | Find ADRs/stories affected by GDD changes | 5 |
 
 #### UX and Interface (2)
@@ -1859,7 +1874,7 @@ conflicts go to `producer`.
 ```
 1. /design-review on each GDD (make sure they're solid)
 2. /review-all-gdds (cross-GDD consistency)
-3. /experience-gate e1 + e2 (is the designed loop engaging?) + checklist draft
+3. /experience-gate e1 + e2 (is the designed loop engaging?) + checklist draft (optional: /playtest-panel paper)
 4. /gate-check technical-setup
 5. /create-architecture + /architecture-decision (per major decision)
 6. /architecture-review
@@ -1868,7 +1883,7 @@ conflicts go to `producer`.
 9. /gate-check pre-production
 10. /ux-design per key screen + /ux-review
 11. /vertical-slice (recommended before committing to epics)
-12. /experience-gate e3 (3+ fresh testers play the slice)
+12. /experience-gate e3 (3+ fresh testers play the slice; optional first: /playtest-panel build)
 13. /create-epics layer: foundation + /create-stories [slug] (define epics, break into stories)
 14. /sprint-plan new
 15. /gate-check production
