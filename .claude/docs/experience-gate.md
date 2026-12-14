@@ -93,6 +93,7 @@ boring"**. E1 and E2 make it cheaper to reach a passing E3.
 | The first build where the loop is playable (prototype, vertical slice or MVP build) | E3 | That build |
 | Before each later tier or milestone's production starts | E1 and E2 on the additions, then E3 on the slice | The new systems and their neighbours |
 | After any major design change (a pivot, a new core system) | E1 on the changed systems | The changed systems and their neighbours |
+| Alongside E1 and before and after E3 (optional, recommended) | `/playtest-panel` paper → build → calibrate | Same scope as the step it supports |
 
 At every milestone the game is also scored against the project's ten-point
 genre checklist (below), from `/milestone-review`.
@@ -296,6 +297,26 @@ A failed E3 is a **FAIL** for that tier and triggers a pivot review:
 then E1 on the changed systems.
 
 ---
+
+## Playtest panel (simulated players)
+
+E1 has one reviewer, E2 has strategies, E3 has whoever you could recruit.
+None of them asks **for whom** the loop is fun. `/playtest-panel` runs a
+saved panel of personas (`design/playtest-personas.md`), each a `playtester`
+agent with its own tastes, patience and skill, and compares them: consensus
+problems, **taste splits** (who the game serves and who it loses), alarms when
+a target-audience persona would quit, and a watch list.
+
+| Mode | When | Feeds |
+|---|---|---|
+| `paper` | After E1, on the same scope | Designer follow-ups; E1's findings can be checked against the target personas |
+| `build` | First playable build, before booking E3 testers | The E3 kit's observer sheet (watch list) |
+| `calibrate` | After E3 | Which personas predicted the real testers; card fixes |
+
+**It is never E3 evidence.** Personas are hypotheses about players. A panel
+record does not count toward E3's three testers, the playtest count or any
+gate, and every record says so in its first line. The panel makes E3 cheaper,
+the way E1 and E2 do; it does not stand in for it.
 
 ## Genre success checklist
 

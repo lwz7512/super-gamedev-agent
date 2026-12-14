@@ -169,7 +169,7 @@ Everything above, plus the parts a studio uses:
 - **More structure when you want it:** `/project-settings modes.rigor=standard`
   (or `full`) adds design documents, architecture decisions, stories, sprints
   and phase gates. Read the [workflow guide](docs/WORKFLOW-GUIDE.md).
-- **49 specialist agents** (creative and technical directors, designers,
+- **50 specialist agents** (creative and technical directors, designers,
   programmers, artists, QA, release) and team skills such as `/team-combat`
   and `/team-release` that coordinate them.
 - **Evidence from play:** telemetry, feedback, bots and reports with

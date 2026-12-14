@@ -1,6 +1,6 @@
 # Available Skills (Slash Commands)
 
-81 slash commands organized by phase: the studio's 75, 5 for the layers this template adds, and `/experience-gate`. Type `/` in Claude Code to access any of them.
+82 slash commands organized by phase: the studio's 75, 5 for the layers this template adds, `/experience-gate` and `/playtest-panel`. Type `/` in Claude Code to access any of them.
 
 > **Renamed in 1.3.0:** `/help` is now `/next-step`, `/settings` is now
 > `/project-settings` and `/changelog` is now `/write-changelog`, because other
@@ -40,6 +40,7 @@ Added by this template on top of the studio's own skills; each has a reference i
 | `/quick-design` | Lightweight design spec for small changes — tuning, tweaks, minor additions |
 | `/review-all-gdds` | Cross-GDD consistency and game design holism review across all design docs |
 | `/experience-gate` | After the GDD reviews: is the designed loop engaging? E1 paper review (Schell's lenses, interesting decisions, usability), E2 systems model (player strategies vs the formulas), E3 playtest; drafts and scores the genre success checklist |
+| `/playtest-panel` | Simulated playtesters with their own tastes (`playtester` agent) play the design (`paper`) or the build's evidence (`build`); compares where they agree, where taste splits them and who the game is for; `calibrate` checks them against E3. Never an E3 tester |
 | `/propagate-design-change` | When a GDD is revised, find affected ADRs and produce an impact report |
 
 ## Art & Assets

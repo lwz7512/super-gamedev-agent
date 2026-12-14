@@ -45,6 +45,7 @@ session's model.
 | `writer` | Dialogue/lore | Dialogue writing, lore entries, item descriptions |
 | `world-builder` | World/lore design | World rules, faction design, history, geography |
 | `qa-tester` | Test execution | Writing test cases, bug reports, test checklists |
+| `playtester` | Simulated player | Plays the design or build as one persona with its own tastes; spawned by `/playtest-panel` |
 | `performance-analyst` | Performance | Profiling, optimization recs, memory analysis |
 | `devops-engineer` | Build/deploy | CI/CD, build scripts, version control workflow |
 | `analytics-engineer` | Telemetry | Event tracking, dashboards, A/B test design |

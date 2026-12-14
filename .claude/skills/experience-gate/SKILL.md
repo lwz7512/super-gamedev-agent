@@ -101,8 +101,11 @@ E3 needs people; this skill prepares and reads it, it does not invent it.
    interest-curve log columns: time, boredom / confusion / delight, what was
    on screen, note), the chosen questionnaire (GEQ core or PXI: same one every
    run; tell the person to check its terms of use) and the five interview
-   questions adapted to this game's nouns. On Godot, offer `/playtest-data
-   setup` for telemetry and the F8 form. Ask before writing them to
+   questions adapted to this game's nouns. If a `/playtest-panel` record
+   exists for this scope (`production/qa/playtests/panel-*-[scope].md`), add
+   its watch list to the observer sheet as rows to watch, labelled
+   "predicted by the panel"; it never replaces a tester. On Godot, offer
+   `/playtest-data setup` for telemetry and the F8 form. Ask before writing them to
    `production/qa/playtests/experience-kit-[scope].md`. Verdict for this run:
    **NOT ASSESSED** (nobody has played yet). Skip steps 2 and 3 and go to
    Phase 7: write a NOT ASSESSED E3 record (after "May I write") naming that no
@@ -163,6 +166,9 @@ Close with the question tool, offering only the options that apply:
 - E1 FAIL → `/design-review [gdd]` or `/design-system [system]` on each Major's GDD
 - E2 PASS/CONCERNS → `/gate-check technical-setup`, then `/create-architecture`
 - E2 FAIL → `/balance-check`, then revise the formulas' GDDs
+- E1 PASS/CONCERNS and no panel record for this scope → `/playtest-panel paper` (target-audience view of the design)
+- E3 kit written and a playable build exists → `/playtest-panel build` first, to catch the obvious before testers
+- E3 PASS/CONCERNS/FAIL and a panel record exists → `/playtest-panel calibrate`
 - E3 kit written → `/prototype` or `/vertical-slice` (if no build), or "run the sessions, then `/experience-gate e3`"
 - E3 PASS/CONCERNS → `/playtest-report` for each session, then `/gate-check production`
 - E3 FAIL → `/playtest-report`, then `/quick-design` or `/design-system` on the failing systems

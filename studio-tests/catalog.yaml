@@ -57,6 +57,17 @@ skills:
     priority: critical
     category: review
 
+  - name: playtest-panel
+    spec: studio-tests/skills/utility/playtest-panel.md
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: medium
+    category: utility
+
   - name: experience-gate
     spec: studio-tests/skills/review/experience-gate.md
     last_static: ""
@@ -996,6 +1007,14 @@ agents:
     last_category: ""
     last_category_result: ""
     category: specialist
+
+  - name: playtester
+    spec: studio-tests/agents/qa/playtester.md
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    category: qa
 
   - name: accessibility-specialist
     spec: studio-tests/agents/qa/accessibility-specialist.md

@@ -1,6 +1,6 @@
 # Super Gamedev Agent -- Studio, Knowledge, and Five Added Layers
 
-Indie game development managed through 49 coordinated Claude Code subagents
+Indie game development managed through 50 coordinated Claude Code subagents
 (the **studio layer**, from Claude Code Game Studios), backed by 79 engine,
 discipline, genre and publishing skills across 12 engines (the **knowledge
 layer**, from awesome-gamedev-agent-skills), and five layers this template adds
@@ -58,7 +58,10 @@ interesting-decision test, usability heuristics), **E2** systems model
 on the first playable build. `/gate-check technical-setup` reads E1/E2 and
 `/gate-check production` reads E3; a FAIL on any of them fails the gate. Each
 project also drafts a ten-point genre success checklist, scored at every
-`/milestone-review`. Reference: `.claude/docs/experience-gate.md`.
+`/milestone-review`. `/playtest-panel` adds simulated players with their own
+tastes (the `playtester` agent): on the design after E1, on the build before
+E3, and calibrated against E3's real testers. It never counts as an E3 tester.
+Reference: `.claude/docs/experience-gate.md`.
 
 ## Run-and-Verify Layer (Godot)
 
