@@ -61,6 +61,8 @@ GUIDES = {
         "Telemetry, in-game feedback, simulation bots and playtest reports: where players quit, die and get stuck.", "Layers"),
     ".claude/docs/evals.md": ("guide/evals.html", "Evals",
         "Static integrity checks, layer self-tests and behaviour evals of real Claude runs: is it still one system?", "Layers"),
+    ".claude/docs/studio-dashboard.md": ("guide/studio-dashboard.html", "Studio dashboard",
+        "A pane beside the chat: the current phase, project statistics, context left and what is running now. Install and commands.", "Reference"),
     "docs/skill-flow-diagrams.md": ("guide/skill-flows.html", "Skill flow diagrams",
         "How the studio skills chain together, and which artifacts pass between them.", "Reference"),
     ".claude/library/README.md": ("guide/library.html", "Knowledge library tour",

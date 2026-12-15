@@ -1,0 +1,12 @@
+{
+  "name": "super-gamedev-agent",
+  "owner": { "name": "lwz7512" },
+  "description": "Claude Code mods for the Super Gamedev Agent studio template.",
+  "plugins": [
+    {
+      "name": "studio-dashboard",
+      "source": "./tools/studio-dashboard",
+      "description": "A Studio pane beside the chat: phases, project statistics and what is running now."
+    }
+  ]
+}

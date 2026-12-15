@@ -1,0 +1,157 @@
+import { expect, test } from 'claude-code/testing'
+
+const PANE = {
+  plugin: 'studio-dashboard',
+  component: 'Pane',
+  requestId: 'studio-dashboard',
+  props: {
+    title: 'Studio',
+    isFocused: false,
+    bodyColumns: 72,
+    placement: 'dock',
+    scroll: { offset: 0, bodyRows: 40 },
+    view: {},
+  },
+} as const
+
+const YAML = `schema_version: 1
+project:
+  stage: Pre-Production
+  goal: hobby
+engine:
+  name: "Godot"
+  version: "4.7.2"
+`
+const LEDGER = `- path: assets/art/hero.png
+  origin: ai
+  tool: openart (mcp)
+  # asset-forge
+- path: assets/sfx/coin.wav
+  origin: code
+  tool: asset-forge synth
+  # asset-forge
+`
+
+function engine(on: any, files: Record<string, string>, reads: string[] = []) {
+  on('command.register', () => ({ value: { command: 'studio-dashboard' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
+  on('session.root', () => ({ value: '/game' }))
+  on('session.info', () => ({ value: { transcriptPath: '/home/.claude/projects/-game/s3.jsonl' } }))
+  on('session.usage', () => ({
+    value: { startedAt: 0, context: { tokens: 50_000, window: 200_000, percent: 25 }, rateLimits: [], cost: { usd: 1.5 } },
+  }))
+  on('clock.now', () => ({ value: 1_700_000_000_000 }))
+  on('fs.read', (_: any, e: any) => {
+    reads.push(String(e.path))
+    const rel = String(e.path).replace(/^\/(game|home\/me\/games\/Other)\//, '')
+    if (rel in files) return { value: files[rel] }
+    throw new Error('ENOENT')
+  })
+  on('fs.list', () => ({
+    value: ['s1.jsonl', 's2.jsonl', 's3.jsonl', 'memory'].map((name, i) => ({
+      name, kind: name.endsWith('.jsonl') ? 'file' : 'dir', size: 1, mtimeMs: 1_699_000_000_000 + i, isLink: false,
+    })),
+  }))
+  on('process.run', (_: any, e: any) => {
+    const argv: string[] = e.argv
+    if (argv[1] === 'ls-files') {
+      return { value: { exitCode: 0, stderr: '', stdout: [
+        'src/player.gd', 'src/world/map.gd', 'prototypes/v3/main.gd', 'design/gdd/combat.md',
+        'design/gdd/gdd-cross-review-2026-11-23.md', 'docs/architecture/adr-0001-engine.md',
+        'production/gate-checks/2026-12-11-experience-E1.md', 'assets/art/hero.png', 'assets/sfx/coin.wav',
+        'production/qa/evidence/shot.png', 'tests/unit/combat/combat_test.gd',
+      ].join('\n') } }
+    }
+    if (argv.includes(argv.find(a => a.length === 40) ?? '-')) {
+      const dir = argv.at(-1)
+      return { value: { exitCode: 0, stderr: '', stdout: dir === 'src' ? ' 2 files changed, 420 insertions(+)' : ' 1 file changed, 80 insertions(+)' } }
+    }
+    return { value: { exitCode: 0, stderr: '', stdout: ' 1 file changed, 5 insertions(+), 2 deletions(-)' } }
+  })
+  on('tool.call', () => ({ result: {} }))
+  on('store.get', () => ({ value: undefined }))
+  on('store.set', () => ({ value: undefined }))
+  on('store.delete', () => ({ value: undefined }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('fs.stat', (_: any, e: any) => {
+    const p = String(e.path)
+    if (p === '/game' || p === '/home/me/games/Other') return { value: { kind: 'dir', size: 0, mtimeMs: 0 } }
+    if (p.endsWith('/project.yaml') && 'project.yaml' in files) return { value: { kind: 'file', size: 1, mtimeMs: 0 } }
+    throw new Error('ENOENT')
+  })
+}
+
+test('title, highlighted phase and counts come from the project', async ($, on) => {
+  engine(on, { 'project.yaml': YAML, 'design/gdd/game-concept.md': '# Game Concept: Sands of Destiny\n', 'assets/provenance.yaml': LEDGER })
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /Sands of Destiny/ }))?.text).toContain('Sands of Destiny')
+  expect((await ui.find({ type: 'Text', text: / Pre-Prod / }))?.text).toBe(' Pre-Prod ')
+  expect((await ui.find({ type: 'Text', text: /^420 lines/ }))?.text).toBe('420 lines · 2 files')
+  expect((await ui.find({ type: 'Text', text: /^3 since/ }))?.text).toMatch(/^3 since 2023-11-/)
+  // The cross-review is not a GDD; the evidence screenshot is not art.
+  expect((await ui.find({ type: 'Text', text: /^1 AI of 2/ }))?.text).toBe('1 AI of 2 ledgered')
+  await ui.unmount()
+})
+
+test('an unset stage is said, not guessed', async ($, on) => {
+  engine(on, { 'project.yaml': 'schema_version: 1\n' })
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /project.stage is not set/ }))?.text).toContain('not set')
+  await ui.unmount()
+})
+
+test('the status line names the last MCP call and script', async ($, on) => {
+  engine(on, { 'project.yaml': YAML })
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.tool.call({ tool: 'mcp__openart__openart_generate_image', prompt: 'hero' } as any)
+
+  let ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /idle/ }))?.text).toContain('mcp openart › openart_generate_image')
+  await ui.unmount()
+
+  await $.tool.call({ tool: 'Bash', command: 'bash .claude/scripts/godot-verify.sh run tests/scenarios/a.json' } as any)
+  ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /idle/ }))?.text).toContain('script godot-verify.sh run')
+  await ui.unmount()
+})
+
+test('/studio-dashboard <folder> watches another project, /studio-dashboard here goes back', async ($, on) => {
+  const read: string[] = []
+  engine(on, { 'project.yaml': YAML }, read)
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+
+  const bad = await $.command.run({ command: 'studio-dashboard', args: '~/nowhere' } as any)
+  expect((bad as any).text).toContain('Not a folder: /home/me/nowhere')
+
+  const ok = await $.command.run({ command: 'studio-dashboard', args: '~/games/Other' } as any)
+  expect((ok as any).text).toContain('now watches /home/me/games/Other')
+  expect(read).toContain('/home/me/games/Other/project.yaml')
+
+  let ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /^watching/ }))?.text).toBe('watching /home/me/games/Other')
+  await ui.unmount()
+
+  await $.command.run({ command: 'studio-dashboard', args: 'here' } as any)
+  ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /^watching/ })).toBeFalsy()
+  await ui.unmount()
+})
+
+test('the context bar writes its figures on the bar, split where the fill ends', async ($, on) => {
+  engine(on, { 'project.yaml': YAML })
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  const row = await ui.find({ type: 'Text', text: /^context/ })
+  // 72 columns less the 14-column label: 58 cells, a quarter of them filled.
+  expect(row?.text).toBe(`context       ${'25% used · 150k of 200k left'.padStart(43).padEnd(58)}`)
+  await ui.unmount()
+})

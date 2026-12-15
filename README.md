@@ -180,6 +180,9 @@ Everything above, plus the parts a studio uses:
   allow selling the game (`/make-assets`).
 - **Checks on the setup itself:** `/studio-evals` tells you the whole system
   still works after updates.
+- **A dashboard beside the chat:** the current phase, project statistics and
+  what Claude is running now, in a pane (`/studio-dashboard`, a mod you install
+  with `/plugin install studio-dashboard --marketplace lwz7512/super-gamedev-agent`).
 
 The [documentation site](https://lwz7512.github.io/super-gamedev-agent/) has
 every agent, skill and guide.

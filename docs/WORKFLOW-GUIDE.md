@@ -31,6 +31,7 @@ that plug into its phases; each has a skill and a reference in `.claude/docs/`.
 | 7 Release | Asset ledger, playtest checks | `asset-forge.sh ledger check --release`; `playtest.sh check` |
 | After each milestone | Studio vault | `/retrospective` lessons and harvested modules go to the vault |
 | Any time | Evals (`/studio-evals`) | Check the studio still works as one system after updates or edits |
+| Any time | Studio dashboard (`/studio-dashboard`, a mod) | A pane beside the chat: the current phase highlighted, code, docs and art statistics, context left, and the skill, MCP call or script running now. Install: [`.claude/docs/studio-dashboard.md`](../.claude/docs/studio-dashboard.md) |
 
 ---
 

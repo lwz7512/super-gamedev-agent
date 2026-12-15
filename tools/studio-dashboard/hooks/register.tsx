@@ -1,0 +1,451 @@
+import { atom, read, update } from 'claude-code'
+import type { Register } from 'claude-code'
+
+import type { Activity, Count, Running, Stats, Usage } from '../types'
+
+// A dashboard pane for projects built with the super-gamedev-agent studio
+// template. Everything it shows is read from the project itself (project.yaml,
+// git, the files on disk) and from the session; a figure it cannot read says
+// so instead of showing 0.
+
+const PANE = 'studio-dashboard'
+const PHASES = [
+  'Concept', 'Systems Design', 'Technical Setup', 'Pre-Production', 'Production', 'Polish', 'Release',
+] as const
+const SHORT = ['Concept', 'Systems', 'Tech', 'Pre-Prod', 'Prod', 'Polish', 'Release'] as const
+const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+const CODE_EXT = /\.(gd|cs|cpp|cc|h|hpp|ts|tsx|js|mjs|gdshader|shader|hlsl|glsl|py|lua|go|rs)$/i
+const IMAGE_EXT = /\.(png|jpe?g|webp|gif|svg|aseprite|ase|psd|tga|bmp)$/i
+const AUDIO_EXT = /\.(wav|ogg|mp3|flac|aiff?)$/i
+const CODE_ROOTS: Record<string, string> = { godot: 'src', unity: 'Assets', unreal: 'Source', web: 'src' }
+
+const stats = atom({ plugin: 'studio-dashboard', key: 'stats' } as const, null, { shape: 'stats-2' })
+const usage = atom({ plugin: 'studio-dashboard', key: 'usage' } as const, null, { shape: 'usage-1' })
+const activity = atom({ plugin: 'studio-dashboard', key: 'activity' } as const,
+  { isBusy: false, skill: null, running: [], last: null } as Activity, { shape: 'activity-1' })
+const target = atom({ plugin: 'studio-dashboard', key: 'target' } as const, null as string | null, { shape: 'target-1' })
+const STORE_TARGET = 'target'
+
+// ---------- reading the project ----------
+
+/** The indented block under a top-level YAML key, or '' when absent. */
+function yamlBlock(text: string, key: string): string {
+  const m = text.match(new RegExp(`^${key}:[ \\t]*\\n((?:[ \\t]+.*(?:\\n|$)|[ \\t]*(?:\\n|$))*)`, 'm'))
+  return m?.[1] ?? ''
+}
+function yamlField(block: string, key: string): string | null {
+  const m = block.match(new RegExp(`^[ \\t]+${key}:[ \\t]*["']?([^"'#\\n]*?)["']?[ \\t]*(?:#.*)?$`, 'm'))
+  const v = m?.[1]?.trim()
+  return v ? v : null
+}
+function phaseIndex(stage: string | null): number {
+  if (!stage) return -1
+  const k = stage.toLowerCase().replace(/[^a-z]/g, '')
+  const alias: Record<string, number> = {
+    concept: 0, systemsdesign: 1, systemdesign: 1, technicalsetup: 2, techsetup: 2,
+    preproduction: 3, production: 4, polish: 5, release: 6,
+  }
+  return alias[k] ?? -1
+}
+function shortstat(out: string) {
+  const num = (re: RegExp) => Number(out.match(re)?.[1] ?? 0)
+  return { files: num(/(\d+) files? changed/), added: num(/(\d+) insertions?/), removed: num(/(\d+) deletions?/) }
+}
+const n = (v: number): Count => ({ n: v })
+
+async function readStats($: any): Promise<Stats> {
+  const notes: string[] = []
+  const own: string = await $.session.root()
+  const watched = await read($, target)
+  const root: string = watched ?? own
+  if (watched) {
+    try { await $.fs.stat(watched) } catch { notes.push(`folder not found: ${watched} (/studio-dashboard here to go back)`) }
+  }
+  const readText = async (p: string) => { try { return await $.fs.read(`${root}/${p}`) as string } catch { return null } }
+
+  // Title and phase from project.yaml, the template's source of truth.
+  const yaml = await readText('project.yaml')
+  const project = yaml ? yamlBlock(yaml, 'project') : ''
+  const engineBlock = yaml ? yamlBlock(yaml, 'engine') : ''
+  const stage = yaml ? yamlField(project, 'stage') : null
+  const engine = yaml ? yamlField(engineBlock, 'name') : null
+  if (!yaml) notes.push('no project.yaml here')
+  else if (!stage) notes.push('project.stage is not set (/start or /project-stage-detect)')
+  else if (phaseIndex(stage) < 0) notes.push(`unknown stage "${stage}"`)
+
+  let title = yaml ? yamlField(project, 'name') : null
+  let titleFrom = 'project.yaml'
+  if (!title) {
+    for (const [p, re] of [
+      ['design/gdd/game-concept.md', /^#\s+(?:Game Concept:\s*)?(.+)$/m],
+      ['design/game-brief.md', /^#\s+(?:Game Brief:\s*)?(.+)$/m],
+    ] as const) {
+      const t = await readText(p)
+      const m = t?.match(re)
+      if (m?.[1]) { title = m[1].trim(); titleFrom = p; break }
+    }
+  }
+  if (!title) { title = root.split('/').filter(Boolean).at(-1) ?? root; titleFrom = 'folder name' }
+
+  const codeRoot = (yaml && yamlField(engineBlock, 'code_root'))
+    ?? CODE_ROOTS[(engine ?? '').toLowerCase()] ?? 'src'
+
+  // Sessions: one transcript per session in this project's folder.
+  let sessions: Count = { na: 'transcripts not found' }
+  let firstSessionAt: number | null = null
+  try {
+    // ~/.claude/projects/<the folder's path, every other character a dash>/
+    const { transcriptPath } = await $.session.info()
+    const projects = transcriptPath.slice(0, transcriptPath.lastIndexOf('/', transcriptPath.lastIndexOf('/') - 1))
+    const dir = `${projects}/${root.replace(/[^A-Za-z0-9]/g, '-')}`
+    const runs = (await $.fs.list(dir)).filter((f: any) => f.kind === 'file' && f.name.endsWith('.jsonl'))
+    sessions = n(runs.length)
+    const times = runs.map((f: any) => f.mtimeMs).filter((t: number) => t > 0)
+    firstSessionAt = times.length ? Math.min(...times) : null
+  } catch { notes.push('could not list session transcripts') }
+
+  // Files: what git tracks, bucketed once.
+  const na = (why: string): Count => ({ na: why })
+  let files: string[] | null = null
+  try {
+    const r = await $.process.run(['git', 'ls-files'], { cwd: root })
+    if (r.exitCode === 0) files = r.stdout.split('\n').filter(Boolean)
+    else notes.push('not a git repository: file counts unavailable')
+  } catch { notes.push('git is not available: file counts unavailable') }
+
+  const count = (pred: (f: string) => boolean): Count => (files ? n(files.filter(pred).length) : na('no git'))
+  const under = (f: string, dir: string) => f === dir || f.startsWith(dir.endsWith('/') ? dir : `${dir}/`)
+  const isArtPlace = (f: string) => !/^(production|tests|docs|site|studio-tests|\.claude|\.github|vault)\//.test(f)
+    && !/(^|\/)(evidence|screenshots|\.godot)\//.test(f)
+
+  const lines = async (dir: string): Promise<Count> => {
+    if (!files) return na('no git')
+    if (!files.some(f => under(f, dir))) return n(0)
+    const r = await $.process.run(['git', 'diff', '--shortstat', EMPTY_TREE, 'HEAD', '--', dir], { cwd: root })
+    return r.exitCode === 0 ? n(shortstat(r.stdout).added) : na('no commits yet')
+  }
+
+  let uncommitted: Stats['uncommitted'] = null
+  if (files) {
+    try {
+      const r = await $.process.run(['git', 'diff', '--shortstat', 'HEAD'], { cwd: root })
+      if (r.exitCode === 0) uncommitted = shortstat(r.stdout)
+    } catch { /* shown as absent */ }
+  }
+
+  // Generated assets: the asset-forge ledger, one "- path:" entry per file.
+  let ledgerEntries: Count = n(0)
+  let aiAssets: Count = n(0)
+  const byToolMap = new Map<string, number>()
+  const ledger = await readText('assets/provenance.yaml')
+  if (ledger) {
+    const blocks = ledger.split(/^- path:/m).slice(1)
+    ledgerEntries = n(blocks.length)
+    let ai = 0
+    for (const b of blocks) {
+      if (/^\s+origin:\s*ai\b/m.test(b)) ai += 1
+      const tool = b.match(/^\s+tool:\s*"?([A-Za-z0-9_-]+)/m)?.[1] ?? 'other'
+      byToolMap.set(tool, (byToolMap.get(tool) ?? 0) + 1)
+    }
+    aiAssets = n(ai)
+  }
+
+  return {
+    at: await $.clock.now(),
+    root, isTarget: watched !== null && watched !== own,
+    title, titleFrom, stage, phase: phaseIndex(stage), engine, codeRoot,
+    sessions, firstSessionAt,
+    codeFiles: count(f => under(f, codeRoot) && CODE_EXT.test(f)),
+    codeLines: await lines(codeRoot),
+    protoFiles: count(f => under(f, 'prototypes') && CODE_EXT.test(f)),
+    protoLines: await lines('prototypes'),
+    uncommitted,
+    gdds: count(f => /^design\/gdd\/[^/]+\.md$/.test(f) && !/cross-review|systems-index/.test(f)),
+    adrs: count(f => under(f, 'docs/architecture') && /adr[-_]?\d/i.test(f)),
+    gateChecks: count(f => under(f, 'production/gate-checks') && f.endsWith('.md')),
+    playtests: count(f => under(f, 'production/qa/playtests') && f.endsWith('.md')),
+    mdDocs: count(f => /^(design|docs|production)\//.test(f) && f.endsWith('.md')),
+    images: count(f => IMAGE_EXT.test(f) && isArtPlace(f)),
+    audio: count(f => AUDIO_EXT.test(f) && isArtPlace(f)),
+    ledgerEntries, aiAssets,
+    byTool: [...byToolMap].map(([tool, v]) => ({ tool, n: v })).sort((a, b) => b.n - a.n),
+    tests: count(f => /^(tests|Assets\/Tests)\//.test(f) && CODE_EXT.test(f)),
+    scenarios: count(f => /^tests\/scenarios\/.+\.json$/.test(f)),
+    notes,
+  }
+}
+
+async function readUsage($: any): Promise<Usage> {
+  const u = await $.session.usage()
+  return {
+    tokens: u.context.tokens ?? null,
+    window: u.context.window,
+    percent: u.context.percent ?? null,
+    usd: u.cost?.usd ?? null,
+    startedAt: u.startedAt,
+  }
+}
+
+async function refresh($: any) {
+  try {
+    const s = await readStats($)
+    await update($, stats, () => s)
+  } catch (err) {
+    $.ui.log(`studio-dashboard: could not read the project: ${String(err)}`, { to: 'debug' })
+  }
+  try {
+    const u = await readUsage($)
+    await update($, usage, () => u)
+  } catch { /* the pane says the figure is unavailable */ }
+}
+
+// ---------- naming what runs ----------
+
+function describe(e: any): Pick<Running, 'kind' | 'label'> {
+  const tool: string = e.tool
+  if (tool === 'Skill') return { kind: 'skill', label: String(e.skill ?? e.command ?? 'skill') }
+  if (tool.startsWith('mcp__')) {
+    const [, server = '', name = ''] = tool.split('__')
+    return { kind: 'mcp', label: `${server.replace(/^claude_ai_/, '')} › ${name}` }
+  }
+  if (tool === 'Bash') {
+    const cmd = String(e.command ?? '')
+    const script = cmd.match(/\.claude\/scripts\/([\w.-]+)(?:\s+([\w-]+))?/)
+      ?? cmd.match(/(?:^|\s)(?:bash|sh|python3?|node|godot)\s+(?:-\S+\s+)*([\w./-]+\.(?:sh|py|js|gd))(?:\s+([\w-]+))?/)
+    if (script?.[1]) return { kind: 'script', label: [script[1].split('/').at(-1), script[2]].filter(Boolean).join(' ') }
+    return { kind: 'shell', label: cmd.replace(/\s+/g, ' ').slice(0, 60) }
+  }
+  if (tool === 'Agent' || tool === 'Task') {
+    return { kind: 'agent', label: `${e.subagent_type ?? 'agent'}: ${String(e.description ?? '').slice(0, 40)}` }
+  }
+  const file = typeof e.file_path === 'string' ? ` ${e.file_path.split('/').at(-1)}` : ''
+  return { kind: 'tool', label: `${tool}${file}` }
+}
+
+// ---------- drawing ----------
+
+function fmt(c: Count): string {
+  return 'n' in c ? c.n.toLocaleString('en-US') : `n/a (${c.na})`
+}
+function k(v: number): string {
+  return v >= 1000 ? `${(v / 1000).toFixed(v >= 100_000 ? 0 : 1)}k` : String(v)
+}
+function ago(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000))
+  return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`
+}
+function day(ms: number | null): string {
+  return ms === null ? '?' : new Date(ms).toISOString().slice(0, 10)
+}
+
+const KIND_COLOR: Record<Running['kind'], string> = {
+  skill: 'claude', mcp: 'suggestion', script: 'warning', shell: 'subtle', agent: 'merged', tool: 'subtle',
+}
+
+export const register: Register = on => {
+  on('session.start', async ($, e, next) => {
+    const started = await next(e)
+    await $.command.register({
+      name: 'studio-dashboard',
+      description: 'Open the studio dashboard: /studio-dashboard [<project folder> | here | refresh]',
+      argumentHint: '[<project folder> | here | refresh]',
+    } as any)
+    const saved = await $.store.get(STORE_TARGET)
+    await update($, target, () => (typeof saved === 'string' && saved !== '' ? saved : null))
+    await update($, activity, () => ({ isBusy: false, skill: null, running: [], last: null }))
+    void refresh($)
+    void $.ui.open({ id: PANE, title: 'Studio' })
+    return started
+  })
+
+  on('command.run', { command: 'studio-dashboard' }, async ($, e) => {
+    const arg = String((e as any).args ?? '').trim()
+    let text = 'Dashboard opened.'
+    if (arg === 'refresh') {
+      text = 'Dashboard refreshed.'
+    } else if (arg === 'here' || arg === 'reset') {
+      await update($, target, () => null)
+      await $.store.delete(STORE_TARGET)
+      text = `Dashboard now watches this session's project: ${await $.session.root()}`
+    } else if (arg !== '') {
+      const home = (await $.env.get('HOME')) ?? ''
+      const raw = arg.replace(/^~(?=\/|$)/, home).replace(/\/+$/, '')
+      const path = raw.startsWith('/') ? raw : `${await $.session.root()}/${raw}`
+      let kind = 'missing'
+      try { kind = (await $.fs.stat(path)).kind } catch { /* stays missing */ }
+      if (kind !== 'dir') return { text: `Not a folder: ${path}. Usage: /studio-dashboard [<project folder> | here | refresh]` }
+      let hasYaml = true
+      try { await $.fs.stat(`${path}/project.yaml`) } catch { hasYaml = false }
+      await update($, target, () => path)
+      await $.store.set(STORE_TARGET, path)
+      text = `Dashboard now watches ${path}${hasYaml ? '' : ' (no project.yaml there: phase and title will be limited)'}. /studio-dashboard here goes back.`
+    }
+    await $.ui.open({ id: PANE, title: 'Studio' })
+    await refresh($)
+    return { text }
+  }).catch(() => ({ text: 'The studio dashboard could not open; see claude --debug.' }))
+
+  on('turn.start', async ($, e, next) => {
+    if (e.agentId === undefined) await update($, activity, a => ({ ...a, isBusy: true }))
+    return next(e)
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    const done = await next(e)
+    if ((e as any).agentId === undefined) {
+      await update($, activity, a => ({ ...a, isBusy: false, skill: null, running: [] }))
+      void refresh($)
+    }
+    return done
+  })
+
+  on('skill.prompt', async ($, e, next) => {
+    await update($, activity, a => ({ ...a, skill: e.skill }))
+    return next(e)
+  })
+
+  on('tool.call', async ($, e, next) => {
+    const what = describe(e)
+    const id = String((e as any).tool_use_id ?? `${what.label}-${await $.clock.now()}`)
+    const startedAt = await $.clock.now()
+    await update($, activity, a => ({
+      ...a,
+      skill: what.kind === 'skill' ? what.label : a.skill,
+      running: [...a.running, { id, ...what, startedAt }].slice(-20),
+    }))
+    try {
+      return await next(e)
+    } finally {
+      const end = await $.clock.now()
+      await update($, activity, a => ({
+        ...a,
+        running: a.running.filter(r => r.id !== id),
+        last: { ...what, ms: end - startedAt, at: end },
+      }))
+      // The context fill moves with every result; reading it is free.
+      void readUsage($).then(u => update($, usage, () => u)).catch(() => undefined)
+    }
+  }).catch(($, e, next) => next(e))
+
+  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+    const { Box, Text } = $.ui.resolve(e)
+    const s = await read($, stats)
+    const u = await read($, usage)
+    const act = await read($, activity)
+    const now = await $.clock.now()
+    const cols = Math.max(24, (e.props as any)?.bodyColumns ?? e.viewport?.columns ?? 40)
+    const rows = Math.max(16, (e.viewport?.rows ?? 32) - 1)
+    const labelW = 14
+    const Row = ({ label, value, dim }: { label: string; value: string; dim?: boolean }) => (
+      <Text wrap="truncate-end">
+        <Text dimColor>{label.padEnd(labelW)}</Text>
+        <Text dimColor={dim}>{value}</Text>
+      </Text>
+    )
+    // A bar of background-coloured cells with its figures written on top,
+    // centred; each cell takes the colour of the part (used or free) it sits in.
+    const ContextBar = ({ percent, left, window }: { percent: number; left: number; window: number }) => {
+      const width = Math.max(10, cols - labelW)
+      const used = Math.min(width, Math.max(0, Math.round((percent / 100) * width)))
+      const label = ` ${Math.round(percent)}% used · ${k(left)} of ${k(window)} left `
+      const fit = label.length <= width ? label : ` ${Math.round(percent)}% · ${k(left)} left `.slice(0, width)
+      const start = Math.max(0, Math.floor((width - fit.length) / 2))
+      const cells = ' '.repeat(start) + fit + ' '.repeat(Math.max(0, width - start - fit.length))
+      const fill = percent >= 85 ? 'error' : percent >= 60 ? 'warning' : 'success'
+      return (
+        <Text wrap="truncate-end">
+          <Text dimColor>{'context'.padEnd(labelW)}</Text>
+          {used > 0 && <Text bold backgroundColor={fill} color="inverseText">{cells.slice(0, used)}</Text>}
+          {used < width && <Text backgroundColor="inactive" color="inverseText">{cells.slice(used)}</Text>}
+        </Text>
+      )
+    }
+    const Section = ({ name }: { name: string }) => (
+      <Text bold color="subtle">{name.toUpperCase()}</Text>
+    )
+
+    // Phase row: full names when wide, numbers with the current one named when narrow.
+    const phase = s?.phase ?? -1
+    const wide = SHORT.join(' › ').length <= cols
+    const phaseRow = (
+      <Box flexDirection="row" flexWrap="wrap">
+        {PHASES.flatMap((p, i) => {
+          const isNow = i === phase
+          const text = wide || isNow ? (wide ? SHORT[i] : `${i + 1} ${p}`) : String(i + 1)
+          const chip = isNow
+            ? <Text bold backgroundColor="success" color="inverseText">{` ${text} `}</Text>
+            : <Text dimColor={i > phase} color={i < phase ? 'success' : undefined}>{text}</Text>
+          return i === 0 ? [chip] : [<Text dimColor>{wide ? ' › ' : ' '}</Text>, chip]
+        })}
+      </Box>
+    )
+
+    // Bottom status line: what runs now, else what ran last.
+    const lead = act.running.at(-1)
+    const status = lead
+      ? <Text wrap="truncate-end">
+          <Text color="claude">● </Text>
+          <Text bold color={KIND_COLOR[lead.kind]}>{lead.kind}</Text>
+          <Text> {lead.label}</Text>
+          <Text dimColor> {ago(now - lead.startedAt)}{act.running.length > 1 ? ` (+${act.running.length - 1})` : ''}</Text>
+        </Text>
+      : act.isBusy
+        ? <Text wrap="truncate-end"><Text color="claude">● </Text><Text>thinking</Text></Text>
+        : <Text wrap="truncate-end" dimColor>
+            ○ idle{act.last ? ` · last: ${act.last.kind} ${act.last.label} (${ago(act.last.ms)})` : ''}
+          </Text>
+
+    const left = u && u.tokens !== null ? Math.max(0, u.window - u.tokens) : null
+
+    return (
+      <Box flexDirection="column" height={rows} width={cols}>
+        <Text bold size="title" wrap="truncate-end">{s?.title ?? 'Reading project…'}</Text>
+        <Text dimColor wrap="truncate-end">
+          {s ? `${s.engine ?? 'engine not set'} · ${s.stage ?? 'stage not set'}` : ' '}
+        </Text>
+        {s?.isTarget && <Text dimColor wrap="truncate-start">{`watching ${s.root}`}</Text>}
+        <Box marginTop={1}>{phaseRow}</Box>
+
+        <Box flexDirection="column" flexGrow={1} marginTop={1} overflow="hidden">
+          <Section name="Session" />
+          {u && u.percent !== null
+            ? <ContextBar percent={u.percent} left={left ?? 0} window={u.window} />
+            : <Row label="context" value="n/a until the first reply" dim />}
+          <Row label="cost" value={u?.usd != null ? `$${u.usd.toFixed(2)} (estimate)` : 'n/a'} />
+          <Row label="sessions" value={s ? `${fmt(s.sessions)} since ${day(s.firstSessionAt)}` : '…'} />
+
+          {s && <Box flexDirection="column">
+            <Box marginTop={1}><Section name="Code" /></Box>
+            <Row label={`${s.codeRoot}/`} value={`${fmt(s.codeLines)} lines · ${fmt(s.codeFiles)} files`} />
+            <Row label="prototypes/" value={`${fmt(s.protoLines)} lines · ${fmt(s.protoFiles)} files`} />
+            <Row label="uncommitted" value={s.uncommitted
+              ? `+${s.uncommitted.added} −${s.uncommitted.removed} in ${s.uncommitted.files} files` : 'n/a'} />
+            <Row label="tests" value={`${fmt(s.tests)} files · ${fmt(s.scenarios)} scenarios`} />
+
+            <Box marginTop={1}><Section name="Docs" /></Box>
+            <Row label="GDDs" value={fmt(s.gdds)} />
+            <Row label="ADRs" value={fmt(s.adrs)} />
+            <Row label="gate checks" value={fmt(s.gateChecks)} />
+            <Row label="playtests" value={fmt(s.playtests)} />
+            <Row label="all .md" value={fmt(s.mdDocs)} dim />
+
+            <Box marginTop={1}><Section name="Art & audio" /></Box>
+            <Row label="images" value={fmt(s.images)} />
+            <Row label="audio" value={fmt(s.audio)} />
+            <Row label="generated" value={'n' in s.ledgerEntries && s.ledgerEntries.n === 0
+              ? 'none in assets/provenance.yaml'
+              : `${fmt(s.aiAssets)} AI of ${fmt(s.ledgerEntries)} ledgered`} />
+            {s.byTool.slice(0, 4).map(t => <Row label={`  ${t.tool}`} value={String(t.n)} dim />)}
+
+            {s.notes.map(note => <Text dimColor italic wrap="truncate-end">! {note}</Text>)}
+            <Text dimColor wrap="truncate-end">read {ago(now - s.at)} ago · /studio-dashboard refresh</Text>
+          </Box>}
+        </Box>
+
+        <Text dimColor>{'─'.repeat(cols)}</Text>
+        {act.skill && <Text wrap="truncate-end"><Text dimColor>skill </Text><Text bold color="claude">/{act.skill}</Text></Text>}
+        {status}
+      </Box>
+    )
+  })
+}

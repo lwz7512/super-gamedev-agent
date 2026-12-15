@@ -19,6 +19,12 @@ Added by this template on top of the studio's own skills; each has a reference i
 | `/studio-vault` | Reuse across games: find and add vault modules, harvest systems, keep them updated, record lessons and promote them into skill addenda |
 | `/studio-evals` | Checks the combined studio: static integrity, every layer's self-tests, behaviour evals of real Claude runs (ask-first, routing, paid-call guards) |
 
+**Not a skill:** `/studio-dashboard` comes from the `studio-dashboard` mod in
+`tools/studio-dashboard/`, installed once with
+`/plugin install studio-dashboard --marketplace lwz7512/super-gamedev-agent`.
+It docks a pane with the current phase, project statistics and what is running
+now. Reference: `.claude/docs/studio-dashboard.md`.
+
 ## Onboarding & Navigation
 
 | Command | Purpose |

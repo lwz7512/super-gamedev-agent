@@ -1,0 +1,81 @@
+/** A count that could not be read says why, instead of showing 0. */
+export type Count = { n: number } | { na: string }
+
+export type Stats = {
+  /** When this snapshot was taken (ms). */
+  at: number
+  /** The project folder these figures were read from. */
+  root: string
+  /** True when that folder is not the session's own (set by /studio <path>). */
+  isTarget: boolean
+  title: string
+  /** Where the title came from, e.g. "project.yaml". */
+  titleFrom: string
+  /** project.stage as written, or null when unset. */
+  stage: string | null
+  /** 0-6 into PHASES, or -1 when the stage is unset or unknown. */
+  phase: number
+  engine: string | null
+  codeRoot: string
+  /** Transcripts of this project in ~/.claude/projects (one per session). */
+  sessions: Count
+  firstSessionAt: number | null
+  codeFiles: Count
+  codeLines: Count
+  protoFiles: Count
+  protoLines: Count
+  uncommitted: { files: number; added: number; removed: number } | null
+  gdds: Count
+  adrs: Count
+  gateChecks: Count
+  playtests: Count
+  mdDocs: Count
+  images: Count
+  audio: Count
+  ledgerEntries: Count
+  aiAssets: Count
+  /** Generated assets per tool, from assets/provenance.yaml. */
+  byTool: { tool: string; n: number }[]
+  tests: Count
+  scenarios: Count
+  /** Problems met while reading, shown dim at the bottom of the stats. */
+  notes: string[]
+}
+
+export type Usage = {
+  tokens: number | null
+  window: number
+  percent: number | null
+  usd: number | null
+  startedAt: number
+}
+
+export type Running = {
+  id: string
+  kind: 'skill' | 'mcp' | 'script' | 'shell' | 'agent' | 'tool'
+  label: string
+  startedAt: number
+}
+
+export type Activity = {
+  /** True between the main loop's turn.start and turn.complete. */
+  isBusy: boolean
+  /** The skill this turn runs (Skill tool or a typed /command), if any. */
+  skill: string | null
+  /** Tool calls in flight, oldest first. */
+  running: Running[]
+  /** The last thing that finished, for the idle line. */
+  last: { kind: Running['kind']; label: string; ms: number; at: number } | null
+}
+
+declare module 'claude-code' {
+  interface PluginState {
+    'studio-dashboard': {
+      stats: Shaped<Stats | null>
+      usage: Shaped<Usage | null>
+      activity: Shaped<Activity>
+      /** The project the pane watches when it is not the session's own; null for the session's. */
+      target: Shaped<string | null>
+    }
+  }
+}
