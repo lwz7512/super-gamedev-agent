@@ -18,12 +18,7 @@ Added by this template on top of the studio's own skills; each has a reference i
 | `/playtest-data` | Telemetry, in-game feedback, simulation bots (monkey or scripted) and playtest reports: funnels, drop-off, death heatmaps, errors, frame times |
 | `/studio-vault` | Reuse across games: find and add vault modules, harvest systems, keep them updated, record lessons and promote them into skill addenda |
 | `/studio-evals` | Checks the combined studio: static integrity, every layer's self-tests, behaviour evals of real Claude runs (ask-first, routing, paid-call guards) |
-
-**Not a skill:** `/studio-dashboard` comes from the `studio-dashboard` mod in
-`tools/studio-dashboard/`, installed once with
-`/plugin install studio-dashboard --marketplace lwz7512/super-gamedev-agent`.
-It docks a pane with the current phase, project statistics and what is running
-now. Reference: `.claude/docs/studio-dashboard.md`.
+| `/studio-dashboard` | **A mod, not a skill** (install once: `/plugin install studio-dashboard --marketplace lwz7512/super-gamedev-agent`). A pane beside the chat: the current phase, project statistics, context left and the skill, MCP call or script running now. Reference: `.claude/docs/studio-dashboard.md` |
 
 ## Onboarding & Navigation
 

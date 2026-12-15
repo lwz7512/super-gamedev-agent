@@ -237,6 +237,7 @@ def collect() -> dict[str, list[Doc]]:
         d.meta["_active"] = name in active
         docs["library"].append(d)
 
+    docs["skill"] += collect_mods()
     docs["vault"] = collect_vault()
     assign_groups(docs["agent"], ROOT / ".claude/docs/agent-roster.md")
     assign_groups(docs["skill"], ROOT / ".claude/docs/skills-reference.md")
@@ -246,6 +247,30 @@ def collect() -> dict[str, list[Doc]]:
             d.meta["_alias"] = True
     docs["skill"].sort(key=lambda d: d.group == "Old names")
     return docs
+
+
+def collect_mods() -> list[Doc]:
+    """Claude Code mods the repo's marketplace lists, shown among the skills.
+
+    A mod is no skill: it gets a card (badged "mod") but no page of its own,
+    and is not counted as a skill. The card links to the mod's guide, the
+    GUIDES entry for .claude/docs/<mod>.md; a mod without one is left out
+    and the build says so.
+    """
+    market = ROOT / ".claude-plugin/marketplace.json"
+    if not market.exists():
+        return []
+    out = []
+    for entry in json.loads(market.read_text(encoding="utf-8")).get("plugins", []):
+        name, source = entry.get("name", ""), str(entry.get("source", ""))
+        guide = GUIDES.get(f".claude/docs/{name}.md")
+        if not guide:
+            print(f"note: mod {name} has no guide (.claude/docs/{name}.md in GUIDES); not listed")
+            continue
+        src = f"{source.removeprefix('./').rstrip('/')}/.claude-plugin/plugin.json"
+        out.append(Doc("skill", src, guide[0], name, "/" + name,
+                       entry.get("description", guide[2]), {"_mod": True}))
+    return out
 
 
 def collect_vault() -> list[Doc]:
@@ -545,7 +570,7 @@ document.querySelectorAll('[data-filter]').forEach(function (input) {{
         # beginner-first text follows the hero as it is.
         body, tokens = self.render_md(readme, here)
         n_agents, n_lib = len(self.docs["agent"]), len(self.docs["library"]) - 1
-        n_skills = sum(1 for d in self.docs["skill"] if not d.meta.get("_alias"))
+        n_skills = sum(1 for d in self.docs["skill"] if not d.meta.get("_alias") and not d.meta.get("_mod"))
         # Engines = rows of the router's detection table, so the count follows the library.
         router = (ROOT / ".claude/library/router/SKILL.md").read_text(encoding="utf-8")
         engines = len(re.findall(r"(?m)^\| *\d+ *\| *[^|]+\| *`", router))
@@ -639,6 +664,8 @@ document.querySelectorAll('[data-filter]').forEach(function (input) {{
                   "library": ("Knowledge library", "library/index.html")}
         for kind in ("agent", "skill", "library"):
             for d in self.docs[kind]:
+                if d.meta.get("_mod"):
+                    continue                  # its card links to its guide page
                 body, tokens = self.render_md(d, d.out)
                 crumb_t, crumb_h = labels[kind]
                 group = LIBRARY_CATEGORIES.get(d.group, (d.group,))[0]
@@ -681,11 +708,11 @@ document.querySelectorAll('[data-filter]').forEach(function (input) {{
                   "agent")
 
         here = "skills/index.html"
-        real = sum(1 for d in skills if not d.meta.get("_alias"))
+        real = sum(1 for d in skills if not d.meta.get("_alias") and not d.meta.get("_mod"))
         self.page(here, "Studio skills", f"The {real} studio workflow skills (slash commands).",
                   f'<h1>Studio skills</h1><p class="lead">{real} slash commands that run the production process: '
                   'onboarding, design, architecture, stories, QA, release and team orchestration.</p>'
-                  + self.search("skill-list", "skills") + f'<div id="skill-list">{self.catalog(here, skills, ordered_groups(skills))}</div>',
+                  + self.search("skill-list", "skills") + f'<div id="skill-list">{self.catalog(here, skills, ordered_groups(skills), lambda d: "mod" if d.meta.get("_mod") else "")}</div>',
                   "skill")
 
         here = "library/index.html"
@@ -782,7 +809,7 @@ def main() -> int:
     docs = collect()
     n = Site(docs, out).build()
     print(f"built {n} pages into {out}: {len(docs['guide'])} guides, {len(docs['agent'])} agents, "
-          f"{len(docs['skill'])} studio skills, {len(docs['library'])} library pages")
+          f"{sum(1 for d in docs['skill'] if not d.meta.get('_mod'))} studio skills (+ mods), {len(docs['library'])} library pages")
     others = [d.name for k in ("agent", "skill") for d in docs[k] if d.group == "Other"]
     if others:
         print(f"note: not in the roster/skills reference, listed under Other: {', '.join(others)}")
