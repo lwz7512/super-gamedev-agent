@@ -55,6 +55,8 @@ Concept › Systems › Tech › [Pre-Prod] › Prod › Polish › Release
 
 SESSION
 context       █████████ 25% used · 150k of 200k left ░░░░░░░░░
+session limit ████████████ 38% used · resets in 1h 12m ░░░░░░
+weekly limit  ████ 13% used · resets in 3d 4h ░░░░░░░░░░░░░░░
 cost          $1.50 (estimate)
 sessions      41 since 2026-11-09
 CODE          src/ lines and files · prototypes/ · uncommitted · tests
@@ -69,7 +71,8 @@ skill /playtest-panel
 |---|---|
 | Title | Centred in a framed banner. `project.name` in `project.yaml`, else the heading of `design/gdd/game-concept.md`, else `design/game-brief.md`, else the folder's name |
 | Phase row | `project.stage` in `project.yaml`. Earlier phases green, the current one a green block, later ones dim. An unset or unknown stage highlights nothing and says so (run `/start` or `/project-stage-detect`) |
-| context | The session's context window: used, and tokens left before it fills. Green, amber past 60%, red past 85%. Not your plan's usage limits |
+| context | This conversation's context window: used, and tokens left before it fills. Green, amber past 60%, red past 85% |
+| session / weekly limit | Your plan's usage windows, the figures `/status` shows under Usage: the 5-hour session and the weekly limit (and a gateway's spend limit), with the time until each resets. Shown once Claude Code has a reading, after the first reply; API-key sessions report none |
 | cost | The session's cost as `/cost` totals it: an estimate, not the bill |
 | sessions | Saved Claude Code transcripts for the project's folder, and the date of the oldest |
 | Code | Committed lines and files under the engine's code root (`engine.code_root`, else `src/`, `Assets/` or `Source/` by engine) and under `prototypes/`; uncommitted `+/−` lines; test files and `tests/scenarios/` |
@@ -86,8 +89,9 @@ statistics.
 - **Code lines are lines in the repository, not lines Claude wrote.** Git does
   not record who wrote a line; the uncommitted `+/−` beside it is this
   session's working change.
-- **"Left" is the context window,** the room before the conversation is
-  compacted, not a plan or rate limit.
+- **"context" and "session limit" are different meters.** The context bar is
+  this conversation's room before it is compacted; the limit bars are your
+  plan's allowance across all your sessions, the same numbers as `/status`.
 - **Elapsed time** on the status line moves whenever the pane redraws (every
   tool call and turn), not every second.
 

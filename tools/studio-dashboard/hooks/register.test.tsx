@@ -39,7 +39,13 @@ function engine(on: any, files: Record<string, string>, reads: string[] = []) {
   on('session.root', () => ({ value: '/game' }))
   on('session.info', () => ({ value: { transcriptPath: '/home/.claude/projects/-game/s3.jsonl' } }))
   on('session.usage', () => ({
-    value: { startedAt: 0, context: { tokens: 50_000, window: 200_000, percent: 25 }, rateLimits: [], cost: { usd: 1.5 } },
+    value: {
+      startedAt: 0, context: { tokens: 50_000, window: 200_000, percent: 25 }, cost: { usd: 1.5 },
+      rateLimits: [
+        { kind: 'five_hour', percentUsed: 38, resetsAt: new Date(1_700_000_000_000 + 72 * 60_000).toISOString() },
+        { kind: 'seven_day', percentUsed: 12.5, resetsAt: new Date(1_700_000_000_000 + (3 * 24 + 4) * 3_600_000).toISOString() },
+      ],
+    },
   }))
   on('clock.now', () => ({ value: 1_700_000_000_000 }))
   on('fs.read', (_: any, e: any) => {
@@ -185,4 +191,15 @@ test('a short pane keeps the title: one centred line, no frame', async ($, on) =
     expect(await ui.find({ type: 'Text', text: /idle|thinking|●/ })).toBeTruthy()
     await ui.unmount()
   }
+})
+
+test('the plan limits /status shows get bars of their own, with time to reset', async ($, on) => {
+  engine(on, { 'project.yaml': YAML })
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /^session limit/ }))?.text).toMatch(/38% used · resets in 1h 12m/)
+  expect((await ui.find({ type: 'Text', text: /^weekly limit/ }))?.text).toMatch(/13% used · resets in 3d 4h/)
+  await ui.unmount()
 })

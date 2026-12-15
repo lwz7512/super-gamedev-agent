@@ -48,6 +48,8 @@ export type Usage = {
   percent: number | null
   usd: number | null
   startedAt: number
+  /** The plan's usage windows as /status shows them (five_hour, seven_day, spend_limit). */
+  limits: { kind: string; percent: number; resetsAt: number | null }[]
 }
 
 export type Running = {

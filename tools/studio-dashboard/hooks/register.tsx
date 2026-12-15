@@ -20,7 +20,7 @@ const AUDIO_EXT = /\.(wav|ogg|mp3|flac|aiff?)$/i
 const CODE_ROOTS: Record<string, string> = { godot: 'src', unity: 'Assets', unreal: 'Source', web: 'src' }
 
 const stats = atom({ plugin: 'studio-dashboard', key: 'stats' } as const, null, { shape: 'stats-2' })
-const usage = atom({ plugin: 'studio-dashboard', key: 'usage' } as const, null, { shape: 'usage-1' })
+const usage = atom({ plugin: 'studio-dashboard', key: 'usage' } as const, null, { shape: 'usage-2' })
 const activity = atom({ plugin: 'studio-dashboard', key: 'activity' } as const,
   { isBusy: false, skill: null, running: [], last: null } as Activity, { shape: 'activity-1' })
 const target = atom({ plugin: 'studio-dashboard', key: 'target' } as const, null as string | null, { shape: 'target-1' })
@@ -183,7 +183,23 @@ async function readUsage($: any): Promise<Usage> {
     percent: u.context.percent ?? null,
     usd: u.cost?.usd ?? null,
     startedAt: u.startedAt,
+    limits: (u.rateLimits ?? []).map((r: any) => {
+      const at = r.resetsAt ? Date.parse(r.resetsAt) : NaN
+      return { kind: String(r.kind), percent: Number(r.percentUsed), resetsAt: Number.isFinite(at) ? at : null }
+    }),
   }
+}
+
+const LIMIT_LABEL: Record<string, string> = {
+  five_hour: 'session limit', seven_day: 'weekly limit', spend_limit: 'spend limit',
+}
+/** "in 1h 12m", "in 3d 4h": a reset time that needs no time zone. */
+function resetsIn(at: number | null, now: number): string {
+  if (at === null) return ''
+  const m = Math.max(0, Math.round((at - now) / 60_000))
+  if (m < 60) return `resets in ${m}m`
+  if (m < 48 * 60) return `resets in ${Math.floor(m / 60)}h ${m % 60}m`
+  return `resets in ${Math.floor(m / 1440)}d ${Math.floor((m % 1440) / 60)}h`
 }
 
 async function refresh($: any) {
@@ -348,17 +364,17 @@ export const register: Register = on => {
     )
     // A bar of background-coloured cells with its figures written on top,
     // centred; each cell takes the colour of the part (used or free) it sits in.
-    const ContextBar = ({ percent, left, window }: { percent: number; left: number; window: number }) => {
+    const Bar = ({ name, percent, long, short }: { name: string; percent: number; long: string; short: string }) => {
       const width = Math.max(10, cols - labelW)
       const used = Math.min(width, Math.max(0, Math.round((percent / 100) * width)))
-      const label = ` ${Math.round(percent)}% used · ${k(left)} of ${k(window)} left `
-      const fit = label.length <= width ? label : ` ${Math.round(percent)}% · ${k(left)} left `.slice(0, width)
+      const label = ` ${Math.round(percent)}% used${long ? ` · ${long}` : ''} `
+      const fit = label.length <= width ? label : ` ${Math.round(percent)}%${short ? ` · ${short}` : ''} `.slice(0, width)
       const start = Math.max(0, Math.floor((width - fit.length) / 2))
       const cells = ' '.repeat(start) + fit + ' '.repeat(Math.max(0, width - start - fit.length))
       const fill = percent >= 85 ? 'error' : percent >= 60 ? 'warning' : 'success'
       return (
         <Text wrap="truncate-end">
-          <Text dimColor>{'context'.padEnd(labelW)}</Text>
+          <Text dimColor>{name.padEnd(labelW)}</Text>
           {used > 0 && <Text bold backgroundColor={fill} color="inverseText">{cells.slice(0, used)}</Text>}
           {used < width && <Text backgroundColor="inactive" color="inverseText">{cells.slice(used)}</Text>}
         </Text>
@@ -429,8 +445,16 @@ export const register: Register = on => {
           marginTop={hasSubtitle ? 1 : 0} overflow="hidden">
           <Section name="Session" />
           {u && u.percent !== null
-            ? <ContextBar percent={u.percent} left={left ?? 0} window={u.window} />
+            ? <Bar name="context" percent={u.percent}
+                long={`${k(left ?? 0)} of ${k(u.window)} left`} short={`${k(left ?? 0)} left`} />
             : <Row label="context" value="n/a until the first reply" dim />}
+          {u && u.limits.length > 0
+            ? u.limits.map(l => {
+                const when = resetsIn(l.resetsAt, now)
+                return <Bar name={LIMIT_LABEL[l.kind] ?? l.kind} percent={l.percent}
+                  long={when} short={when.replace('resets in ', '')} />
+              })
+            : <Row label="plan limits" value="not reported yet (after the first reply; API keys have none)" dim />}
           <Row label="cost" value={u?.usd != null ? `$${u.usd.toFixed(2)} (estimate)` : 'n/a'} />
           <Row label="sessions" value={s ? `${fmt(s.sessions)} since ${day(s.firstSessionAt)}` : '…'} />
 
