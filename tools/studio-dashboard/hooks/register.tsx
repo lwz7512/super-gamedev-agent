@@ -334,7 +334,11 @@ export const register: Register = on => {
     const act = await read($, activity)
     const now = await $.clock.now()
     const cols = Math.max(24, (e.props as any)?.bodyColumns ?? e.viewport?.columns ?? 40)
-    const rows = Math.max(16, (e.viewport?.rows ?? 32) - 1)
+    // The rows the pane really gives the body; the tree is never taller, so
+    // nothing is squeezed. Below these heights the header gets more compact.
+    const rows = Math.max(4, (e.props as any)?.scroll?.bodyRows ?? (e.viewport?.rows ?? 32) - 1)
+    const isFramed = rows >= 18 // title in its rounded frame (3 rows)
+    const hasSubtitle = rows >= 12 // engine · stage (and the watched folder)
     const labelW = 14
     const Row = ({ label, value, dim }: { label: string; value: string; dim?: boolean }) => (
       <Text wrap="truncate-end">
@@ -399,14 +403,30 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="column" height={rows} width={cols}>
-        <Text bold size="title" wrap="truncate-end">{s?.title ?? 'Reading project…'}</Text>
-        <Text dimColor wrap="truncate-end">
-          {s ? `${s.engine ?? 'engine not set'} · ${s.stage ?? 'stage not set'}` : ' '}
-        </Text>
-        {s?.isTarget && <Text dimColor wrap="truncate-start">{`watching ${s.root}`}</Text>}
-        <Box marginTop={1}>{phaseRow}</Box>
+        <Box key="title" flexShrink={0} justifyContent="center" width={cols}
+          {...(isFramed ? { borderStyle: 'round', borderColor: 'claude' } : {})}>
+          <Text wrap="truncate-end">
+            <Text color="claude">{isFramed ? '✦ ── ' : '✦ '}</Text>
+            <Text bold size="title">{s?.title ?? 'Reading project…'}</Text>
+            <Text color="claude">{isFramed ? ' ── ✦' : ' ✦'}</Text>
+          </Text>
+        </Box>
+        {hasSubtitle && (
+          <Box flexShrink={0} justifyContent="center" width={cols}>
+            <Text dimColor wrap="truncate-end">
+              {s ? `${s.engine ?? 'engine not set'} · ${s.stage ?? 'stage not set'}` : ' '}
+            </Text>
+          </Box>
+        )}
+        {hasSubtitle && s?.isTarget && (
+          <Box flexShrink={0} justifyContent="center" width={cols}>
+            <Text dimColor wrap="truncate-start">{`watching ${s.root}`}</Text>
+          </Box>
+        )}
+        <Box flexShrink={0} marginTop={hasSubtitle ? 1 : 0}>{phaseRow}</Box>
 
-        <Box flexDirection="column" flexGrow={1} marginTop={1} overflow="hidden">
+        <Box flexDirection="column" flexGrow={1} flexShrink={1} minHeight={0}
+          marginTop={hasSubtitle ? 1 : 0} overflow="hidden">
           <Section name="Session" />
           {u && u.percent !== null
             ? <ContextBar percent={u.percent} left={left ?? 0} window={u.window} />
@@ -442,9 +462,11 @@ export const register: Register = on => {
           </Box>}
         </Box>
 
-        <Text dimColor>{'─'.repeat(cols)}</Text>
-        {act.skill && <Text wrap="truncate-end"><Text dimColor>skill </Text><Text bold color="claude">/{act.skill}</Text></Text>}
-        {status}
+        <Box flexDirection="column" flexShrink={0}>
+          {rows >= 10 && <Text dimColor>{'─'.repeat(cols)}</Text>}
+          {act.skill && <Text wrap="truncate-end"><Text dimColor>skill </Text><Text bold color="claude">/{act.skill}</Text></Text>}
+          {status}
+        </Box>
       </Box>
     )
   })

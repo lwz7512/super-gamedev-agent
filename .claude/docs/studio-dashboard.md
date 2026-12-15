@@ -38,11 +38,19 @@ The pane opens by itself in the terminal's fullscreen layout when the window is
 wide enough to dock it beside the transcript (about 144 columns); otherwise type
 the command. The figures are read again after every turn.
 
+On a short pane the header gets smaller instead of being cut: under 18 rows the
+title loses its frame and stays as one centred line, under 12 the engine and
+stage line goes, and under 10 the divider above the status line goes. The title,
+the phase row and the status line always show; the statistics in between are
+clipped to the rows left.
+
 ## What the pane shows
 
 ```
-Sands of Destiny
-Godot · Pre-Production
+╭──────────────────────────────────────╮
+│      ✦ ── Sands of Destiny ── ✦      │
+╰──────────────────────────────────────╯
+        Godot · Pre-Production
 Concept › Systems › Tech › [Pre-Prod] › Prod › Polish › Release
 
 SESSION
@@ -59,7 +67,7 @@ skill /playtest-panel
 
 | Part | Where it comes from |
 |---|---|
-| Title | `project.name` in `project.yaml`, else the heading of `design/gdd/game-concept.md`, else `design/game-brief.md`, else the folder's name |
+| Title | Centred in a framed banner. `project.name` in `project.yaml`, else the heading of `design/gdd/game-concept.md`, else `design/game-brief.md`, else the folder's name |
 | Phase row | `project.stage` in `project.yaml`. Earlier phases green, the current one a green block, later ones dim. An unset or unknown stage highlights nothing and says so (run `/start` or `/project-stage-detect`) |
 | context | The session's context window: used, and tokens left before it fills. Green, amber past 60%, red past 85%. Not your plan's usage limits |
 | cost | The session's cost as `/cost` totals it: an estimate, not the bill |

@@ -155,3 +155,34 @@ test('the context bar writes its figures on the bar, split where the fill ends',
   expect(row?.text).toBe(`context       ${'25% used · 150k of 200k left'.padStart(43).padEnd(58)}`)
   await ui.unmount()
 })
+
+test('the title sits centred in a framed banner', async ($, on) => {
+  engine(on, { 'project.yaml': YAML, 'design/gdd/game-concept.md': '# Game Concept: Sands of Destiny\n' })
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  const banner = await ui.find({ key: 'title' })
+  expect(banner?.props.justifyContent).toBe('center')
+  expect(banner?.props.borderStyle).toBe('round')
+  expect((await ui.find({ type: 'Text', text: /^✦ ── Sands of Destiny ── ✦$/ }))?.text).toBe('✦ ── Sands of Destiny ── ✦')
+  await ui.unmount()
+})
+
+test('a short pane keeps the title: one centred line, no frame', async ($, on) => {
+  engine(on, { 'project.yaml': YAML, 'design/gdd/game-concept.md': '# Game Concept: Sands of Destiny\n' })
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  for (const bodyRows of [10, 6]) {
+    const ui = await $.ui.mount({ ...PANE, props: { ...PANE.props, scroll: { offset: 0, bodyRows } }, surface: 'terminal' })
+    const banner = await ui.find({ key: 'title' })
+    expect(banner?.props.borderStyle).toBeUndefined()
+    expect(banner?.props.flexShrink).toBe(0)
+    expect((await ui.find({ type: 'Text', text: /^✦ Sands of Destiny ✦$/ }))?.text).toBe('✦ Sands of Destiny ✦')
+    // The phase row and the status line stay too.
+    expect(await ui.find({ type: 'Text', text: / Pre-Prod / })).toBeTruthy()
+    expect(await ui.find({ type: 'Text', text: /idle|thinking|●/ })).toBeTruthy()
+    await ui.unmount()
+  }
+})
