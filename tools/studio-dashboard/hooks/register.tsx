@@ -429,14 +429,32 @@ export const register: Register = on => {
     const side = Math.max(8, Math.floor((cols - 10) / 4))
     const mid = Math.max(8, cols - 10 - 2 * side)
     const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t)
+    // Each step is a hover target: the pointer on it underlines it and opens a
+    // card under the row with the full text (the row itself is cut to fit). The
+    // card opens in the flow, below the row, so the row under the pointer stays
+    // put; an absolute card would paint over the stats with no background.
+    const parts = st ? ([
+      ['last', 'Last step', st.lastFrom === 'commit' ? `${st.last ?? '—'} (newest commit)` : st.last, `✓ ${cut(clause(st.last), side)}`, { dimColor: true }],
+      ['current', 'Current task', st.current, `● ${cut(clause(st.current), mid)}`, { bold: true, color: 'claude' }],
+      ['next', 'Next step', st.next, cut(clause(st.next), side), {}],
+    ] as const) : []
     const stepRow = st
-      ? <Text wrap="truncate-end">
-          <Text dimColor>{`✓ ${cut(clause(st.last), side)}`}</Text>
-          <Text dimColor>{' › '}</Text>
-          <Text bold color="claude">{`● ${cut(clause(st.current), mid)}`}</Text>
-          <Text dimColor>{' › '}</Text>
-          <Text>{cut(clause(st.next), side)}</Text>
-        </Text>
+      ? <Box flexDirection="column">
+          <Box flexDirection="row">
+          {parts.flatMap(([id, , , shown, style], i) => {
+            const chip = <Text {...style} hover={{ scope: `studio-step-${id}`, underline: true, dimColor: false }}>{shown}</Text>
+            return i === 0 ? [chip] : [<Text dimColor>{' › '}</Text>, chip]
+          })}
+          </Box>
+          {parts.map(([id, label, full]) => (
+            <Box width={cols} display="none"
+              hover={{ scope: `studio-step-${id}`, display: 'flex' }}
+              borderStyle="round" borderColor="claude" paddingX={1} flexDirection="column">
+              <Text bold color="claude">{label}{st.updated ? <Text dimColor> · checkpoint {st.updated}</Text> : null}</Text>
+              <Text wrap="wrap">{full ?? '—'}</Text>
+            </Box>
+          ))}
+        </Box>
       : <Text dimColor italic wrap="truncate-end">no checkpoint: production/session-state/active.md</Text>
 
     // Bottom status line: what runs now, else what ran last.
@@ -479,11 +497,14 @@ export const register: Register = on => {
           </Box>
         )}
         <Box flexShrink={0} marginTop={hasSubtitle ? 1 : 0}>{phaseRow}</Box>
-        {s && <Box flexShrink={0}>{stepRow}</Box>}
 
         <Box flexDirection="column" flexGrow={1} flexShrink={1} minHeight={0}
           marginTop={hasSubtitle ? 1 : 0} overflow="hidden">
-          <Section name="Session" />
+          {s && <Box flexDirection="column" flexShrink={0}>
+            <Section name="Task" />
+            {stepRow}
+          </Box>}
+          <Box marginTop={s ? 1 : 0}><Section name="Session" /></Box>
           {u && u.percent !== null
             ? <Bar name="context" percent={u.percent}
                 long={`${k(left ?? 0)} of ${k(u.window)} left`} short={`${k(left ?? 0)} left`} />

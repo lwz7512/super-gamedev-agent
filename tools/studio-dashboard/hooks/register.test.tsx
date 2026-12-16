@@ -222,8 +222,16 @@ test('the step row shows last, current and next from the checkpoint', async ($, 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   // No Last step field: the newest commit's subject stands in. Each part is cut
   // to its first clause; the current step gets half the row.
-  expect((await ui.find({ type: 'Text', text: /^✓ / }))?.text)
-    .toBe('✓ docs: control… › ● Build the T0 prototype › Decide Insight…')
+  expect((await ui.find({ type: 'Text', text: /^✓ / }))?.text).toBe('✓ docs: control…')
+  expect((await ui.find({ type: 'Text', text: /^● / }))?.text).toBe('● Build the T0 prototype')
+  expect((await ui.find({ type: 'Text', text: /^Decide Insight/ }))?.text).toBe('Decide Insight…')
+  // The row sits in a TASK group of its own.
+  expect((await ui.find({ type: 'Text', text: /^TASK$/ }))?.text).toBe('TASK')
+  // The hover cards hold the full, uncut text.
+  expect((await ui.find({ type: 'Text', text: /^Build the T0 prototype \(copy/ }))?.text)
+    .toBe('Build the T0 prototype (copy of v3). Week 1 of the milestone.')
+  expect((await ui.find({ type: 'Text', text: /newest commit\)$/ }))?.text)
+    .toBe('docs: control manifest 2026-12-16 (newest commit)')
   await ui.unmount()
 })
 
@@ -234,6 +242,7 @@ test('without a checkpoint the step row says where it looks', async ($, on) => {
 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   // A git repository with a commit still gives the last step.
-  expect((await ui.find({ type: 'Text', text: /^✓ / }))?.text).toBe('✓ docs: control… › ● — › —')
+  expect((await ui.find({ type: 'Text', text: /^✓ / }))?.text).toBe('✓ docs: control…')
+  expect((await ui.find({ type: 'Text', text: /^● / }))?.text).toBe('● —')
   await ui.unmount()
 })
