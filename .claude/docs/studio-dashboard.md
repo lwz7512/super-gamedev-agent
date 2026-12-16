@@ -52,6 +52,9 @@ clipped to the rows left.
 ╰──────────────────────────────────────╯
         Godot · Pre-Production
 Concept › Systems › Tech › [Pre-Prod] › Prod › Polish › Release
+TASK
+✓ Wrote combat GDD › ● Review all GDDs › Experience gate
+hours         6.5 h this week · 21.3 h since 2026-12-01 · T0 Hypothesis Build
 
 SESSION
 context       █████████ 25% used · 150k of 200k left ░░░░░░░░░
@@ -71,6 +74,8 @@ skill /playtest-panel
 |---|---|
 | Title | Centred in a framed banner. `project.name` in `project.yaml`, else the heading of `design/gdd/game-concept.md`, else `design/game-brief.md`, else the folder's name |
 | Phase row | `project.stage` in `project.yaml`. Earlier phases green, the current one a green block, later ones dim. An unset or unknown stage highlights nothing and says so (run `/start` or `/project-stage-detect`) |
+| Task: step row | The checkpoint block in `production/session-state/active.md`: `**Last step:**` (✓, dim), `**Current task:**` (●, bold, half the row) and `**Next step:**`, each cut to its first clause. Without a Last step field the newest commit's subject stands in. Point at a step to underline it and open a card under the row with the field name, the checkpoint's Updated date and the full text. Without a checkpoint the row names the file it looks for |
+| Task: hours | Active Claude Code session time, measured from the timestamps in the project's transcripts: gaps over 15 minutes count as idle. Shown this week (Monday to Sunday, UTC) and, when a file in `production/milestones/` has `> **Status**: Active`, since that milestone's `> **Decided**:` date, followed by its title. Transcripts are read incrementally, only the bytes added since the last refresh |
 | context | This conversation's context window: used, and tokens left before it fills. Green, amber past 60%, red past 85% |
 | session / weekly limit | Your plan's usage windows, the figures `/status` shows under Usage: the 5-hour session and the weekly limit (and a gateway's spend limit), with the time until each resets. Shown once Claude Code has a reading, after the first reply; API-key sessions report none |
 | cost | The session's cost as `/cost` totals it: an estimate, not the bill |
@@ -92,6 +97,9 @@ statistics.
 - **"context" and "session limit" are different meters.** The context bar is
   this conversation's room before it is compacted; the limit bars are your
   plan's allowance across all your sessions, the same numbers as `/status`.
+- **"hours" is time in Claude Code sessions for this folder, not time worked.**
+  Design on paper, playing the build and sessions in other folders are not
+  seen; a pause of over 15 minutes counts as idle, shorter ones as active.
 - **Elapsed time** on the status line moves whenever the pane redraws (every
   tool call and turn), not every second.
 
@@ -104,4 +112,6 @@ claude plugin test tools/studio-dashboard
 
 The tests render the pane from a fixture project: title and highlighted phase,
 an unset stage said rather than guessed, the status line for an MCP call and a
-studio script, switching to another folder and back, and the context bar.
+studio script, switching to another folder and back, the context bar and the
+plan limit bars, the step row with and without a checkpoint, and the hours row
+with and without an active milestone.

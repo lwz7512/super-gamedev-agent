@@ -19,7 +19,7 @@ const IMAGE_EXT = /\.(png|jpe?g|webp|gif|svg|aseprite|ase|psd|tga|bmp)$/i
 const AUDIO_EXT = /\.(wav|ogg|mp3|flac|aiff?)$/i
 const CODE_ROOTS: Record<string, string> = { godot: 'src', unity: 'Assets', unreal: 'Source', web: 'src' }
 
-const stats = atom({ plugin: 'studio-dashboard', key: 'stats' } as const, null, { shape: 'stats-3' })
+const stats = atom({ plugin: 'studio-dashboard', key: 'stats' } as const, null, { shape: 'stats-5' })
 const usage = atom({ plugin: 'studio-dashboard', key: 'usage' } as const, null, { shape: 'usage-2' })
 const activity = atom({ plugin: 'studio-dashboard', key: 'activity' } as const,
   { isBusy: false, skill: null, running: [], last: null } as Activity, { shape: 'activity-1' })
@@ -52,6 +52,54 @@ function shortstat(out: string) {
   return { files: num(/(\d+) files? changed/), added: num(/(\d+) insertions?/), removed: num(/(\d+) deletions?/) }
 }
 const n = (v: number): Count => ({ n: v })
+
+// ---------- session time ----------
+
+const DAY_MS = 86_400_000
+const IDLE_MS = 15 * 60_000
+const CHUNK = 4 * 1024 * 1024
+const STAMP = /"timestamp":"(\d{4}-\d\d-\d\dT[\d:.]+Z)"/g
+// Per transcript: how far it has been read, the partial last line, and the event
+// times (ms) seen since `from`. Transcripts only grow, so each refresh reads only
+// the new bytes. Module state: a reload starts over.
+const seen = new Map<string, { from: number; off: number; carry: string; stamps: number[] }>()
+
+async function sessionStamps($: any, files: { path: string; size: number; mtimeMs: number }[], from: number): Promise<number[]> {
+  const out: number[] = []
+  for (const f of files) {
+    if (f.mtimeMs < from) continue
+    let c = seen.get(f.path)
+    if (!c || c.from > from || f.size < c.off) {
+      c = { from, off: 0, carry: '', stamps: [] }
+      seen.set(f.path, c)
+    }
+    while (c.off < f.size) {
+      const length = Math.min(CHUNK, f.size - c.off)
+      const text = c.carry + String(await $.fs.read(f.path, { offset: c.off, length }))
+      c.off += length
+      const cut = text.lastIndexOf('\n') + 1
+      c.carry = text.slice(cut)
+      for (const m of text.slice(0, cut).matchAll(STAMP)) {
+        const t = Date.parse(m[1] ?? '')
+        if (t >= from) c.stamps.push(t)
+      }
+    }
+    out.push(...c.stamps)
+  }
+  return out
+}
+
+function activeMs(stamps: number[], from: number, to: number): number {
+  const ts = [...new Set(stamps.filter(t => t >= from && t < to))].sort((a, b) => a - b)
+  let ms = 0
+  for (let i = 1; i < ts.length; i += 1) {
+    const gap = ts[i]! - ts[i - 1]!
+    if (gap <= IDLE_MS) ms += gap
+  }
+  return ms
+}
+
+const toHours = (ms: number) => Math.round(ms / 360_000) / 10
 
 async function readStats($: any): Promise<Stats> {
   const notes: string[] = []
@@ -93,6 +141,7 @@ async function readStats($: any): Promise<Stats> {
   // Sessions: one transcript per session in this project's folder.
   let sessions: Count = { na: 'transcripts not found' }
   let firstSessionAt: number | null = null
+  let transcripts: { path: string; size: number; mtimeMs: number }[] = []
   try {
     // ~/.claude/projects/<the folder's path, every other character a dash>/
     const { transcriptPath } = await $.session.info()
@@ -100,6 +149,7 @@ async function readStats($: any): Promise<Stats> {
     const dir = `${projects}/${root.replace(/[^A-Za-z0-9]/g, '-')}`
     const runs = (await $.fs.list(dir)).filter((f: any) => f.kind === 'file' && f.name.endsWith('.jsonl'))
     sessions = n(runs.length)
+    transcripts = runs.map((f: any) => ({ path: `${dir}/${f.name}`, size: Number(f.size) || 0, mtimeMs: Number(f.mtimeMs) || 0 }))
     const times = runs.map((f: any) => f.mtimeMs).filter((t: number) => t > 0)
     firstSessionAt = times.length ? Math.min(...times) : null
   } catch { notes.push('could not list session transcripts') }
@@ -153,6 +203,34 @@ async function readStats($: any): Promise<Stats> {
     steps = { last, lastFrom, current: field('Current task'), next: field('Next step'), updated: field('Updated') }
   }
 
+  // Hours: active session time measured from the transcripts (gaps over IDLE_MS
+  // count as idle), this week (Monday to Sunday, UTC) and since the active
+  // milestone's Decided date (production/milestones/*.md, "> **Status**: Active").
+  // It sees only time in Claude Code sessions, not work done elsewhere.
+  let hours: Stats['hours'] = null
+  try {
+    const now: number = await $.clock.now()
+    const dayStart = Math.floor(now / DAY_MS) * DAY_MS
+    const weekStart = dayStart - ((new Date(now).getUTCDay() + 6) % 7) * DAY_MS
+    let milestone: string | null = null, milestoneFile: string | null = null, since: string | null = null
+    for (const f of (files ?? []).filter(f => /^production\/milestones\/[^/]+\.md$/.test(f)).sort()) {
+      const text = await readText(f)
+      if (!text || !/^>\s*\*\*Status\*\*:\s*Active\b/mi.test(text)) continue
+      milestone = text.match(/^#\s+(?:Milestone:\s*)?(.+)$/m)?.[1]?.trim() ?? f
+      milestoneFile = f
+      since = text.match(/^>\s*\*\*Decided\*\*:\s*(\d{4}-\d{2}-\d{2})/mi)?.[1] ?? null
+      break
+    }
+    const sinceMs = since ? Date.parse(`${since}T00:00:00Z`) : null
+    const from = Math.min(weekStart, sinceMs ?? weekStart)
+    const stamps = await sessionStamps($, transcripts, from)
+    hours = {
+      week: toHours(activeMs(stamps, weekStart, now + 1)),
+      total: sinceMs === null ? null : toHours(activeMs(stamps, sinceMs, now + 1)),
+      since, milestone, file: milestoneFile,
+    }
+  } catch (err) { notes.push(`could not measure session time: ${String(err)}`) }
+
   // Generated assets: the asset-forge ledger, one "- path:" entry per file.
   let ledgerEntries: Count = n(0)
   let aiAssets: Count = n(0)
@@ -192,6 +270,7 @@ async function readStats($: any): Promise<Stats> {
     tests: count(f => /^(tests|Assets\/Tests)\//.test(f) && CODE_EXT.test(f)),
     scenarios: count(f => /^tests\/scenarios\/.+\.json$/.test(f)),
     steps,
+    hours,
     notes,
   }
 }
@@ -503,6 +582,11 @@ export const register: Register = on => {
           {s && <Box flexDirection="column" flexShrink={0}>
             <Section name="Task" />
             {stepRow}
+            {s.hours && <Row label="hours"
+              value={[`${s.hours.week} h this week`,
+                s.hours.total !== null ? `${s.hours.total} h since ${s.hours.since}` : null,
+                s.hours.milestone].filter(Boolean).join(' · ')}
+              dim={s.hours.week === 0} />}
           </Box>}
           <Box marginTop={s ? 1 : 0}><Section name="Session" /></Box>
           {u && u.percent !== null

@@ -48,6 +48,16 @@ export type Stats = {
     /** The checkpoint's Updated field as written. */
     updated: string | null
   } | null
+  /** Active Claude Code session time in hours, measured from the transcripts (gaps over 15 min idle). */
+  hours: {
+    /** This week, Monday to Sunday (UTC). */
+    week: number
+    /** Since the active milestone's Decided date; null without one. */
+    total: number | null
+    since: string | null
+    milestone: string | null
+    file: string | null
+  } | null
   /** Problems met while reading, shown dim at the bottom of the stats. */
   notes: string[]
 }

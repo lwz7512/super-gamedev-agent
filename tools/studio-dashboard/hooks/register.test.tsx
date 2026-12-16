@@ -32,7 +32,7 @@ const LEDGER = `- path: assets/art/hero.png
   # asset-forge
 `
 
-function engine(on: any, files: Record<string, string>, reads: string[] = []) {
+function engine(on: any, files: Record<string, string>, reads: string[] = [], listing?: any[]) {
   on('command.register', () => ({ value: { command: 'studio-dashboard' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
@@ -55,7 +55,7 @@ function engine(on: any, files: Record<string, string>, reads: string[] = []) {
     throw new Error('ENOENT')
   })
   on('fs.list', () => ({
-    value: ['s1.jsonl', 's2.jsonl', 's3.jsonl', 'memory'].map((name, i) => ({
+    value: listing ?? ['s1.jsonl', 's2.jsonl', 's3.jsonl', 'memory'].map((name, i) => ({
       name, kind: name.endsWith('.jsonl') ? 'file' : 'dir', size: 1, mtimeMs: 1_699_000_000_000 + i, isLink: false,
     })),
   }))
@@ -67,6 +67,7 @@ function engine(on: any, files: Record<string, string>, reads: string[] = []) {
         'design/gdd/gdd-cross-review-2026-11-23.md', 'docs/architecture/adr-0001-engine.md',
         'production/gate-checks/2026-12-11-experience-E1.md', 'assets/art/hero.png', 'assets/sfx/coin.wav',
         'production/qa/evidence/shot.png', 'tests/unit/combat/combat_test.gd',
+        'production/milestones/t0-hypothesis-build.md',
       ].join('\n') } }
     }
     if (argv[1] === 'log') return { value: { exitCode: 0, stderr: '', stdout: 'docs: control manifest 2026-12-16\n' } }
@@ -244,5 +245,40 @@ test('without a checkpoint the step row says where it looks', async ($, on) => {
   // A git repository with a commit still gives the last step.
   expect((await ui.find({ type: 'Text', text: /^✓ / }))?.text).toBe('✓ docs: control…')
   expect((await ui.find({ type: 'Text', text: /^● / }))?.text).toBe('● —')
+  await ui.unmount()
+})
+
+// The test clock is 2023-11-14 22:13 UTC (a Tuesday): the week starts Monday 2023-11-13.
+const MILESTONE = `# Milestone: T0 Hypothesis Build
+
+> **Status**: Active
+> **Decided**: 2023-11-10
+`
+const T = (iso: string) => `{"type":"user","timestamp":"${iso}"}\n`
+const TRANSCRIPT =
+  T('2023-11-10T09:00:00.000Z') + T('2023-11-10T09:12:00.000Z') +   // 12 min, before this week
+  T('2023-11-14T10:00:00.000Z') + T('2023-11-14T10:05:00.000Z') + T('2023-11-14T10:10:00.000Z') + // 10 min
+  T('2023-11-14T12:00:00.000Z') + T('2023-11-14T12:20:00.000Z')      // gaps over 15 min: idle
+const LISTING = [{ name: 's9.jsonl', kind: 'file', size: TRANSCRIPT.length, mtimeMs: 1_700_000_000_000, isLink: false }]
+const TPATH = '/home/.claude/projects/-game/s9.jsonl'
+
+test('the hours row measures session time this week and since the milestone was decided', async ($, on) => {
+  engine(on, { 'project.yaml': YAML, 'production/milestones/t0-hypothesis-build.md': MILESTONE, [TPATH]: TRANSCRIPT }, [], LISTING)
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /h this week/ }))?.text)
+    .toBe(`${'hours'.padEnd(14)}0.2 h this week · 0.4 h since 2023-11-10 · T0 Hypothesis Build`)
+  await ui.unmount()
+})
+
+test('without an active milestone the hours row shows this week alone', async ($, on) => {
+  engine(on, { 'project.yaml': YAML, 'production/milestones/t0-hypothesis-build.md': MILESTONE.replace('Active', 'Done'), [TPATH]: TRANSCRIPT }, [], LISTING)
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /h this week/ }))?.text).toBe(`${'hours'.padEnd(14)}0.2 h this week`)
   await ui.unmount()
 })
