@@ -19,7 +19,7 @@ const IMAGE_EXT = /\.(png|jpe?g|webp|gif|svg|aseprite|ase|psd|tga|bmp)$/i
 const AUDIO_EXT = /\.(wav|ogg|mp3|flac|aiff?)$/i
 const CODE_ROOTS: Record<string, string> = { godot: 'src', unity: 'Assets', unreal: 'Source', web: 'src' }
 
-const stats = atom({ plugin: 'studio-dashboard', key: 'stats' } as const, null, { shape: 'stats-2' })
+const stats = atom({ plugin: 'studio-dashboard', key: 'stats' } as const, null, { shape: 'stats-3' })
 const usage = atom({ plugin: 'studio-dashboard', key: 'usage' } as const, null, { shape: 'usage-2' })
 const activity = atom({ plugin: 'studio-dashboard', key: 'activity' } as const,
   { isBusy: false, skill: null, running: [], last: null } as Activity, { shape: 'activity-1' })
@@ -133,6 +133,26 @@ async function readStats($: any): Promise<Stats> {
     } catch { /* shown as absent */ }
   }
 
+  // Steps: the session checkpoint block in production/session-state/active.md
+  // (**Last step:**, **Current task:**, **Next step:**). Without a Last step
+  // field, the newest commit's subject stands in for it.
+  let steps: Stats['steps'] = null
+  const active = await readText('production/session-state/active.md')
+  const block = active?.match(/<!--\s*CHECKPOINT\s*-->([\s\S]*?)<!--\s*\/CHECKPOINT\s*-->/)?.[1] ?? null
+  const field = (name: string): string | null =>
+    block?.match(new RegExp(`^\\*\\*${name}:\\*\\*[ \\t]*(.+)$`, 'mi'))?.[1]?.trim() || null
+  let last = field('Last step')
+  let lastFrom: 'checkpoint' | 'commit' | null = last ? 'checkpoint' : null
+  if (!last && files) {
+    try {
+      const r = await $.process.run(['git', 'log', '-1', '--format=%s'], { cwd: root })
+      if (r.exitCode === 0 && r.stdout.trim()) { last = r.stdout.trim(); lastFrom = 'commit' }
+    } catch { /* no commit to fall back on */ }
+  }
+  if (block || last) {
+    steps = { last, lastFrom, current: field('Current task'), next: field('Next step'), updated: field('Updated') }
+  }
+
   // Generated assets: the asset-forge ledger, one "- path:" entry per file.
   let ledgerEntries: Count = n(0)
   let aiAssets: Count = n(0)
@@ -171,6 +191,7 @@ async function readStats($: any): Promise<Stats> {
     byTool: [...byToolMap].map(([tool, v]) => ({ tool, n: v })).sort((a, b) => b.n - a.n),
     tests: count(f => /^(tests|Assets\/Tests)\//.test(f) && CODE_EXT.test(f)),
     scenarios: count(f => /^tests\/scenarios\/.+\.json$/.test(f)),
+    steps,
     notes,
   }
 }
@@ -400,6 +421,24 @@ export const register: Register = on => {
       </Box>
     )
 
+    // Step row: last › current › next, each cut to its first clause so all three fit.
+    const st = s?.steps ?? null
+    const clause = (t: string | null) =>
+      t ? (t.split(/(?<=[.;])\s|\s—\s|\s\(/)[0] ?? t).replace(/[.;:]$/, '').trim() : '—'
+    // The current step gets half the width, the last and next a quarter each.
+    const side = Math.max(8, Math.floor((cols - 10) / 4))
+    const mid = Math.max(8, cols - 10 - 2 * side)
+    const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t)
+    const stepRow = st
+      ? <Text wrap="truncate-end">
+          <Text dimColor>{`✓ ${cut(clause(st.last), side)}`}</Text>
+          <Text dimColor>{' › '}</Text>
+          <Text bold color="claude">{`● ${cut(clause(st.current), mid)}`}</Text>
+          <Text dimColor>{' › '}</Text>
+          <Text>{cut(clause(st.next), side)}</Text>
+        </Text>
+      : <Text dimColor italic wrap="truncate-end">no checkpoint: production/session-state/active.md</Text>
+
     // Bottom status line: what runs now, else what ran last.
     const lead = act.running.at(-1)
     const status = lead
@@ -440,6 +479,7 @@ export const register: Register = on => {
           </Box>
         )}
         <Box flexShrink={0} marginTop={hasSubtitle ? 1 : 0}>{phaseRow}</Box>
+        {s && <Box flexShrink={0}>{stepRow}</Box>}
 
         <Box flexDirection="column" flexGrow={1} flexShrink={1} minHeight={0}
           marginTop={hasSubtitle ? 1 : 0} overflow="hidden">

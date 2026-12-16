@@ -38,6 +38,16 @@ export type Stats = {
   byTool: { tool: string; n: number }[]
   tests: Count
   scenarios: Count
+  /** The checkpoint's last, current and next step (production/session-state/active.md); null without one. */
+  steps: {
+    last: string | null
+    /** Where `last` came from: the checkpoint's Last step field, or the newest commit's subject. */
+    lastFrom: 'checkpoint' | 'commit' | null
+    current: string | null
+    next: string | null
+    /** The checkpoint's Updated field as written. */
+    updated: string | null
+  } | null
   /** Problems met while reading, shown dim at the bottom of the stats. */
   notes: string[]
 }

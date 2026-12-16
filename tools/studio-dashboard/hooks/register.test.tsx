@@ -69,6 +69,7 @@ function engine(on: any, files: Record<string, string>, reads: string[] = []) {
         'production/qa/evidence/shot.png', 'tests/unit/combat/combat_test.gd',
       ].join('\n') } }
     }
+    if (argv[1] === 'log') return { value: { exitCode: 0, stderr: '', stdout: 'docs: control manifest 2026-12-16\n' } }
     if (argv.includes(argv.find(a => a.length === 40) ?? '-')) {
       const dir = argv.at(-1)
       return { value: { exitCode: 0, stderr: '', stdout: dir === 'src' ? ' 2 files changed, 420 insertions(+)' : ' 1 file changed, 80 insertions(+)' } }
@@ -201,5 +202,38 @@ test('the plan limits /status shows get bars of their own, with time to reset', 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect((await ui.find({ type: 'Text', text: /^session limit/ }))?.text).toMatch(/38% used · resets in 1h 12m/)
   expect((await ui.find({ type: 'Text', text: /^weekly limit/ }))?.text).toMatch(/13% used · resets in 3d 4h/)
+  await ui.unmount()
+})
+
+const ACTIVE = `<!-- CHECKPOINT -->
+**Updated:** 2026-12-16
+**Current task:** Build the T0 prototype (copy of v3). Week 1 of the milestone.
+**Next step:** Decide Insight OQ 12 and 13; then storm and tarp
+<!-- /CHECKPOINT -->
+
+# Session State
+`
+
+test('the step row shows last, current and next from the checkpoint', async ($, on) => {
+  engine(on, { 'project.yaml': YAML, 'production/session-state/active.md': ACTIVE })
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  // No Last step field: the newest commit's subject stands in. Each part is cut
+  // to its first clause; the current step gets half the row.
+  expect((await ui.find({ type: 'Text', text: /^✓ / }))?.text)
+    .toBe('✓ docs: control… › ● Build the T0 prototype › Decide Insight…')
+  await ui.unmount()
+})
+
+test('without a checkpoint the step row says where it looks', async ($, on) => {
+  engine(on, { 'project.yaml': YAML })
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  // A git repository with a commit still gives the last step.
+  expect((await ui.find({ type: 'Text', text: /^✓ / }))?.text).toBe('✓ docs: control… › ● — › —')
   await ui.unmount()
 })
