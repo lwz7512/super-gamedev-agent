@@ -32,12 +32,13 @@ const LEDGER = `- path: assets/art/hero.png
   # asset-forge
 `
 
-function engine(on: any, files: Record<string, string>, reads: string[] = [], listing?: any[]) {
+function engine(on: any, files: Record<string, string>, reads: string[] = [], listing?: any[] | Record<string, any[]>,
+  transcriptPath = '/home/.claude/projects/-game/s3.jsonl') {
   on('command.register', () => ({ value: { command: 'studio-dashboard' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   on('session.root', () => ({ value: '/game' }))
-  on('session.info', () => ({ value: { transcriptPath: '/home/.claude/projects/-game/s3.jsonl' } }))
+  on('session.info', () => ({ value: { transcriptPath } }))
   on('session.usage', () => ({
     value: {
       startedAt: 0, context: { tokens: 50_000, window: 200_000, percent: 25 }, cost: { usd: 1.5 },
@@ -54,11 +55,26 @@ function engine(on: any, files: Record<string, string>, reads: string[] = [], li
     if (rel in files) return { value: files[rel] }
     throw new Error('ENOENT')
   })
-  on('fs.list', () => ({
-    value: listing ?? ['s1.jsonl', 's2.jsonl', 's3.jsonl', 'memory'].map((name, i) => ({
+  on('fs.list', (_: any, e: any) => {
+    const dir = String(e.path)
+    // The home folder: two Claude config dirs (an account switch) and a folder that is not one.
+    if (dir === '/home/me') {
+      return { value: ['.claude', '.claude-work', '.claude.json', 'games'].map(name => ({
+        name, kind: name.endsWith('.json') ? 'file' : 'dir', size: 0, mtimeMs: 0, isLink: false })) }
+    }
+    // `listing` keyed by folder lists those folders alone; an array lists every transcript folder.
+    if (listing && !Array.isArray(listing)) {
+      if (dir in listing) return { value: listing[dir] }
+      throw new Error('ENOENT')
+    }
+    return { value: listing ?? ['s1.jsonl', 's2.jsonl', 's3.jsonl', 'memory'].map((name, i) => ({
       name, kind: name.endsWith('.jsonl') ? 'file' : 'dir', size: 1, mtimeMs: 1_699_000_000_000 + i, isLink: false,
-    })),
-  }))
+    })) }
+  })
+  on('fs.write', (_: any, e: any) => {
+    files[String(e.path).replace(/^\/game\//, '')] = String(e.text)
+    return { value: undefined }
+  })
   on('process.run', (_: any, e: any) => {
     const argv: string[] = e.argv
     if (argv[1] === 'ls-files') {
@@ -275,6 +291,67 @@ test('the hours row measures session time this week and since the milestone was 
 
 test('without an active milestone the hours row shows this week alone', async ($, on) => {
   engine(on, { 'project.yaml': YAML, 'production/milestones/t0-hypothesis-build.md': MILESTONE.replace('Active', 'Done'), [TPATH]: TRANSCRIPT }, [], LISTING)
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /h this week/ }))?.text).toBe(`${'hours'.padEnd(14)}0.2 h this week`)
+  await ui.unmount()
+})
+
+const file = (name: string, text: string) => ({ name, kind: 'file', size: text.length, mtimeMs: 1_700_000_000_000, isLink: false })
+const OLD = T('2023-11-14T08:00:00.000Z') + T('2023-11-14T08:15:00.000Z')                         // 15 min
+const NEW = T('2023-11-14T10:00:00.000Z') + T('2023-11-14T10:10:00.000Z')                         // 10 min
+const OLD_PATH = '/home/me/.claude/projects/-game/s1.jsonl'
+const NEW_PATH = '/home/me/.claude-work/projects/-game/s2.jsonl'
+const SWITCHED = {
+  '/home/me/.claude/projects/-game': [file('s1.jsonl', OLD)],
+  '/home/me/.claude-work/projects/-game': [file('s2.jsonl', NEW)],
+}
+
+test('after an account switch the hours count both config dirs and are written to the ledger', async ($, on) => {
+  const files: Record<string, string> = { 'project.yaml': YAML, [OLD_PATH]: OLD, [NEW_PATH]: NEW }
+  engine(on, files, [], SWITCHED, NEW_PATH)
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /h this week/ }))?.text).toBe(`${'hours'.padEnd(14)}0.4 h this week`)
+  expect((await ui.find({ type: 'Text', text: /^2 since/ }))?.text).toMatch(/^2 since/)
+  await ui.unmount()
+  expect(files['production/time-log.jsonl']).toBe(
+    '{"session":"s1","day":"2023-11-14","minutes":15,"source":"claude-code"}\n' +
+    '{"session":"s2","day":"2023-11-14","minutes":10,"source":"claude-code"}\n')
+})
+
+test('ledger rows outlive their transcripts, and hand-written rows count', async ($, on) => {
+  const LOG = '{"session":"gone","day":"2023-11-13","minutes":30,"source":"claude-code"}\n' +
+    '{"day":"2023-11-14","minutes":60,"source":"manual","note":"paper playtest"}\n' +
+    '{"session":"s9","day":"2023-11-14","minutes":99,"source":"claude-code"}\n'   // re-measured: 10
+  const files: Record<string, string> = { 'project.yaml': YAML, 'production/milestones/t0-hypothesis-build.md': MILESTONE,
+    'production/time-log.jsonl': LOG, [TPATH]: TRANSCRIPT }
+  engine(on, files, [], LISTING)
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  // this week: 30 + 60 + 10 = 100 min; since 2023-11-10: + 12 = 112 min
+  expect((await ui.find({ type: 'Text', text: /h this week/ }))?.text)
+    .toBe(`${'hours'.padEnd(14)}1.7 h this week · 1.9 h since 2023-11-10 · T0 Hypothesis Build`)
+  await ui.unmount()
+  expect(files['production/time-log.jsonl']).toContain('"session":"gone"')
+  expect(files['production/time-log.jsonl']).toContain('"source":"manual"')
+  expect(files['production/time-log.jsonl']).not.toContain('"minutes":99')
+})
+
+test('two sessions open at once are counted once', async ($, on) => {
+  const A = T('2023-11-14T10:00:00.000Z') + T('2023-11-14T10:10:00.000Z')
+  const B = T('2023-11-14T10:02:00.000Z') + T('2023-11-14T10:08:00.000Z')
+  const files: Record<string, string> = { 'project.yaml': YAML, [OLD_PATH]: A, [NEW_PATH]: B }
+  engine(on, files, [], {
+    '/home/me/.claude/projects/-game': [file('s1.jsonl', A)],
+    '/home/me/.claude-work/projects/-game': [file('s2.jsonl', B)],
+  }, NEW_PATH)
   await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
   await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
 

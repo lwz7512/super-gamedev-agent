@@ -17,7 +17,7 @@ export type Stats = {
   phase: number
   engine: string | null
   codeRoot: string
-  /** Transcripts of this project in ~/.claude/projects (one per session). */
+  /** Transcripts of this project in every Claude config dir's projects folder (one per session). */
   sessions: Count
   firstSessionAt: number | null
   codeFiles: Count
@@ -48,7 +48,7 @@ export type Stats = {
     /** The checkpoint's Updated field as written. */
     updated: string | null
   } | null
-  /** Active Claude Code session time in hours, measured from the transcripts (gaps over 15 min idle). */
+  /** Active Claude Code session time in hours, summed from production/time-log.jsonl, which each refresh updates from the transcripts (gaps over 15 min idle). */
   hours: {
     /** This week, Monday to Sunday (UTC). */
     week: number

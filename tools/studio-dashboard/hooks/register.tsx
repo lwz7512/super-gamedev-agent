@@ -89,17 +89,73 @@ async function sessionStamps($: any, files: { path: string; size: number; mtimeM
   return out
 }
 
-function activeMs(stamps: number[], from: number, to: number): number {
-  const ts = [...new Set(stamps.filter(t => t >= from && t < to))].sort((a, b) => a - b)
-  let ms = 0
-  for (let i = 1; i < ts.length; i += 1) {
-    const gap = ts[i]! - ts[i - 1]!
-    if (gap <= IDLE_MS) ms += gap
+const toHours = (ms: number) => Math.round(ms / 360_000) / 10
+
+// ---------- the time ledger ----------
+//
+// production/time-log.jsonl keeps one row per session and UTC day:
+//   {"session":"<transcript id>","day":"2026-12-16","minutes":42.5,"source":"claude-code"}
+// Each refresh re-measures the transcripts it can still see and replaces their rows,
+// so a measurement is never counted twice; a row whose transcript is gone (another
+// account's config dir, another machine, Claude Code's 30-day cleanup) stays as it was
+// last measured. A row without a session (e.g. "source":"manual") is the person's own
+// and is never rewritten. Hours are summed from the ledger.
+const LEDGER = 'production/time-log.jsonl'
+type LedgerRow = { session?: string; day: string; minutes: number; source?: string; [k: string]: unknown }
+
+const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10)
+
+/**
+ * Active minutes per session and UTC day, from one timeline of every session's stamps:
+ * each gap of IDLE_MS or less counts once, for the session and day of the stamp that
+ * ends it, so two sessions open at once are not counted twice.
+ */
+function minutesBySession(stamps: Map<string, number[]>, from: number): Map<string, Map<string, number>> {
+  const out = new Map<string, Map<string, number>>()
+  const line: [number, string][] = []
+  for (const [session, ts] of stamps) {
+    out.set(session, new Map())
+    for (const t of ts) if (t >= from) line.push([t, session])
   }
-  return ms
+  line.sort((x, y) => x[0] - y[0])
+  for (let i = 1; i < line.length; i += 1) {
+    const [t, session] = line[i]!
+    const gap = t - line[i - 1]![0]
+    if (gap > IDLE_MS) continue
+    const days = out.get(session)!
+    days.set(dayOf(t), (days.get(dayOf(t)) ?? 0) + gap / 60_000)
+  }
+  return out
 }
 
-const toHours = (ms: number) => Math.round(ms / 360_000) / 10
+function parseLedger(text: string | null): LedgerRow[] {
+  const rows: LedgerRow[] = []
+  for (const line of (text ?? '').split('\n')) {
+    if (!line.trim()) continue
+    try {
+      const r = JSON.parse(line)
+      if (r && typeof r.day === 'string' && Number.isFinite(Number(r.minutes))) rows.push({ ...r, minutes: Number(r.minutes) })
+    } catch { /* a line that is not a row is dropped on the next write */ }
+  }
+  return rows
+}
+
+/** The ledger with each measured (session, day) replaced; rows for days before `from` kept. */
+function mergeLedger(rows: LedgerRow[], measured: Map<string, Map<string, number>>, from: string): LedgerRow[] {
+  const keep = rows.filter(r => !(r.session && measured.has(r.session) && r.day >= from))
+  for (const [session, days] of measured) {
+    for (const [day, minutes] of days) {
+      if (day >= from && minutes > 0) keep.push({ session, day, minutes: Math.round(minutes * 10) / 10, source: 'claude-code' })
+    }
+  }
+  return keep.sort((a, b) => a.day.localeCompare(b.day) || String(a.session ?? '').localeCompare(String(b.session ?? '')))
+}
+
+const formatLedger = (rows: LedgerRow[]) => rows.map(r => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : '')
+
+/** Minutes in the ledger from `from` (a YYYY-MM-DD day) on. */
+const ledgerMinutes = (rows: LedgerRow[], from: string) =>
+  rows.filter(r => r.day >= from).reduce((sum, r) => sum + r.minutes, 0)
 
 async function readStats($: any): Promise<Stats> {
   const notes: string[] = []
@@ -138,19 +194,48 @@ async function readStats($: any): Promise<Stats> {
   const codeRoot = (yaml && yamlField(engineBlock, 'code_root'))
     ?? CODE_ROOTS[(engine ?? '').toLowerCase()] ?? 'src'
 
-  // Sessions: one transcript per session in this project's folder.
+  // Sessions: one transcript per session in this project's folder, in every Claude
+  // config dir on this machine (~/.claude, and each ~/.claude-* a CLAUDE_CONFIG_DIR
+  // names, e.g. after an account switch), plus the session's own wherever it is.
   let sessions: Count = { na: 'transcripts not found' }
   let firstSessionAt: number | null = null
   let transcripts: { path: string; size: number; mtimeMs: number }[] = []
   try {
-    // ~/.claude/projects/<the folder's path, every other character a dash>/
+    // <config dir>/projects/<the folder's path, every other character a dash>/
+    const slug = root.replace(/[^A-Za-z0-9]/g, '-')
     const { transcriptPath } = await $.session.info()
-    const projects = transcriptPath.slice(0, transcriptPath.lastIndexOf('/', transcriptPath.lastIndexOf('/') - 1))
-    const dir = `${projects}/${root.replace(/[^A-Za-z0-9]/g, '-')}`
-    const runs = (await $.fs.list(dir)).filter((f: any) => f.kind === 'file' && f.name.endsWith('.jsonl'))
-    sessions = n(runs.length)
-    transcripts = runs.map((f: any) => ({ path: `${dir}/${f.name}`, size: Number(f.size) || 0, mtimeMs: Number(f.mtimeMs) || 0 }))
-    const times = runs.map((f: any) => f.mtimeMs).filter((t: number) => t > 0)
+    const configs = new Set<string>()
+    if (transcriptPath) {
+      const projects = transcriptPath.slice(0, transcriptPath.lastIndexOf('/', transcriptPath.lastIndexOf('/') - 1))
+      configs.add(projects.slice(0, projects.lastIndexOf('/')))
+    }
+    const home: string = (await $.env.get('HOME')) ?? ''
+    if (home) {
+      try {
+        for (const f of await $.fs.list(home)) {
+          if (f.kind === 'dir' && /^\.claude(-[\w.-]+)?$/.test(f.name)) configs.add(`${home}/${f.name}`)
+        }
+      } catch { /* the home folder is not listable: the session's own dir only */ }
+    }
+    const byName = new Map<string, { path: string; size: number; mtimeMs: number }>()
+    let found = false
+    for (const cfg of configs) {
+      const dir = `${cfg}/projects/${slug}`
+      let runs: any[]
+      try { runs = await $.fs.list(dir) } catch { continue }
+      found = true
+      for (const f of runs) {
+        if (f.kind !== 'file' || !f.name.endsWith('.jsonl')) continue
+        const prev = byName.get(f.name)
+        if (!prev || Number(f.size) > prev.size) {
+          byName.set(f.name, { path: `${dir}/${f.name}`, size: Number(f.size) || 0, mtimeMs: Number(f.mtimeMs) || 0 })
+        }
+      }
+    }
+    if (!found) throw new Error('none')
+    transcripts = [...byName.values()]
+    sessions = n(transcripts.length)
+    const times = transcripts.map(f => f.mtimeMs).filter(t => t > 0)
     firstSessionAt = times.length ? Math.min(...times) : null
   } catch { notes.push('could not list session transcripts') }
 
@@ -203,10 +288,10 @@ async function readStats($: any): Promise<Stats> {
     steps = { last, lastFrom, current: field('Current task'), next: field('Next step'), updated: field('Updated') }
   }
 
-  // Hours: active session time measured from the transcripts (gaps over IDLE_MS
-  // count as idle), this week (Monday to Sunday, UTC) and since the active
-  // milestone's Decided date (production/milestones/*.md, "> **Status**: Active").
-  // It sees only time in Claude Code sessions, not work done elsewhere.
+  // Hours: active session time (gaps over IDLE_MS count as idle), kept in the ledger
+  // (LEDGER above) and summed from it: this week (Monday to Sunday, UTC) and since the
+  // active milestone's Decided date (production/milestones/*.md, "> **Status**: Active").
+  // It sees time in Claude Code sessions, plus any rows the person adds by hand.
   let hours: Stats['hours'] = null
   try {
     const now: number = await $.clock.now()
@@ -223,10 +308,22 @@ async function readStats($: any): Promise<Stats> {
     }
     const sinceMs = since ? Date.parse(`${since}T00:00:00Z`) : null
     const from = Math.min(weekStart, sinceMs ?? weekStart)
-    const stamps = await sessionStamps($, transcripts, from)
+    await sessionStamps($, transcripts, from)   // fills `seen`, one entry per transcript
+    const byFile = new Map<string, number[]>()
+    for (const f of transcripts) {
+      const own = seen.get(f.path)
+      if (f.mtimeMs >= from && own) byFile.set(f.path.slice(f.path.lastIndexOf('/') + 1, -'.jsonl'.length), own.stamps)
+    }
+    const measured = minutesBySession(byFile, from)
+    const oldText = await readText(LEDGER)
+    const rows = mergeLedger(parseLedger(oldText), measured, dayOf(from))
+    const newText = formatLedger(rows)
+    if (newText !== (oldText ?? '') && (oldText !== null || rows.length > 0)) {
+      try { await $.fs.write(`${root}/${LEDGER}`, newText) } catch { notes.push(`could not write ${LEDGER}`) }
+    }
     hours = {
-      week: toHours(activeMs(stamps, weekStart, now + 1)),
-      total: sinceMs === null ? null : toHours(activeMs(stamps, sinceMs, now + 1)),
+      week: toHours(ledgerMinutes(rows, dayOf(weekStart)) * 60_000),
+      total: since === null ? null : toHours(ledgerMinutes(rows, since) * 60_000),
       since, milestone, file: milestoneFile,
     }
   } catch (err) { notes.push(`could not measure session time: ${String(err)}`) }
