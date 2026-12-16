@@ -48,6 +48,16 @@ export type Stats = {
     /** The checkpoint's Updated field as written. */
     updated: string | null
   } | null
+  /** The active milestone (production/milestones/*.md, "> **Status**: Active"); null without one. */
+  scope: {
+    title: string
+    file: string
+    /** Checklist items ticked ("- [x]") and in all ("- [ ]" or "- [x]"). */
+    done: number
+    total: number
+    /** The first date on the "> **Target**:" line; null without one. */
+    target: string | null
+  } | null
   /** Active Claude Code session time in hours, summed from production/time-log.jsonl, which each refresh updates from the transcripts (gaps over 15 min idle). */
   hours: {
     /** This week, Monday to Sunday (UTC). */
@@ -55,8 +65,6 @@ export type Stats = {
     /** Since the active milestone's Decided date; null without one. */
     total: number | null
     since: string | null
-    milestone: string | null
-    file: string | null
   } | null
   /** Problems met while reading, shown dim at the bottom of the stats. */
   notes: string[]

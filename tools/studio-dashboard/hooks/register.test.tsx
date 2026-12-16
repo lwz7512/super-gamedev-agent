@@ -285,7 +285,7 @@ test('the hours row measures session time this week and since the milestone was 
 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect((await ui.find({ type: 'Text', text: /h this week/ }))?.text)
-    .toBe(`${'hours'.padEnd(14)}0.2 h this week · 0.4 h since 2023-11-10 · T0 Hypothesis Build`)
+    .toBe(`${'hours'.padEnd(14)}0.2 h this week · 0.4 h since 2023-11-10`)
   await ui.unmount()
 })
 
@@ -337,7 +337,7 @@ test('ledger rows outlive their transcripts, and hand-written rows count', async
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   // this week: 30 + 60 + 10 = 100 min; since 2023-11-10: + 12 = 112 min
   expect((await ui.find({ type: 'Text', text: /h this week/ }))?.text)
-    .toBe(`${'hours'.padEnd(14)}1.7 h this week · 1.9 h since 2023-11-10 · T0 Hypothesis Build`)
+    .toBe(`${'hours'.padEnd(14)}1.7 h this week · 1.9 h since 2023-11-10`)
   await ui.unmount()
   expect(files['production/time-log.jsonl']).toContain('"session":"gone"')
   expect(files['production/time-log.jsonl']).toContain('"source":"manual"')
@@ -357,5 +357,28 @@ test('two sessions open at once are counted once', async ($, on) => {
 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect((await ui.find({ type: 'Text', text: /h this week/ }))?.text).toBe(`${'hours'.padEnd(14)}0.2 h this week`)
+  await ui.unmount()
+})
+
+test('the scope row names the active milestone, its checklist and its target', async ($, on) => {
+  const M = MILESTONE.replace('> **Decided**: 2023-11-10', '> **Decided**: 2023-11-10\n> **Target**: E3 done by 2024-02-22; verdict by 2024-02-28') +
+    '\n## Tasks\n\n- [x] copy v3\n- [x] the storm\n  - [ ] a sub-task counts too\n- [ ] E3\n* [X] debrief\n'
+  engine(on, { 'project.yaml': YAML, 'production/milestones/t0-hypothesis-build.md': M, [TPATH]: TRANSCRIPT }, [], LISTING)
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /^scope/ }))?.text)
+    .toBe(`${'scope'.padEnd(14)}T0 Hypothesis Build · 3/5 tasks · by 2024-02-22`)
+  await ui.unmount()
+})
+
+test('without an active milestone there is no scope row', async ($, on) => {
+  engine(on, { 'project.yaml': YAML, 'production/milestones/t0-hypothesis-build.md': MILESTONE.replace('Active', 'Done') })
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /^scope/ })).toBeUndefined()
   await ui.unmount()
 })

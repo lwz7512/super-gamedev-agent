@@ -19,7 +19,7 @@ const IMAGE_EXT = /\.(png|jpe?g|webp|gif|svg|aseprite|ase|psd|tga|bmp)$/i
 const AUDIO_EXT = /\.(wav|ogg|mp3|flac|aiff?)$/i
 const CODE_ROOTS: Record<string, string> = { godot: 'src', unity: 'Assets', unreal: 'Source', web: 'src' }
 
-const stats = atom({ plugin: 'studio-dashboard', key: 'stats' } as const, null, { shape: 'stats-5' })
+const stats = atom({ plugin: 'studio-dashboard', key: 'stats' } as const, null, { shape: 'stats-6' })
 const usage = atom({ plugin: 'studio-dashboard', key: 'usage' } as const, null, { shape: 'usage-2' })
 const activity = atom({ plugin: 'studio-dashboard', key: 'activity' } as const,
   { isBusy: false, skill: null, running: [], last: null } as Activity, { shape: 'activity-1' })
@@ -288,6 +288,26 @@ async function readStats($: any): Promise<Stats> {
     steps = { last, lastFrom, current: field('Current task'), next: field('Next step'), updated: field('Updated') }
   }
 
+  // Scope: the active milestone (production/milestones/*.md with "> **Status**: Active"):
+  // its title, its checklist ("- [x]" done of all "- [ ]" / "- [x]" items) and the first
+  // date of its "> **Target**:" line. The hours row counts from its "> **Decided**:" date.
+  let scope: Stats['scope'] = null
+  let since: string | null = null
+  for (const f of (files ?? []).filter(f => /^production\/milestones\/[^/]+\.md$/.test(f)).sort()) {
+    const text = await readText(f)
+    if (!text || !/^>\s*\*\*Status\*\*:\s*Active\b/mi.test(text)) continue
+    const boxes = [...text.matchAll(/^[ \t]*[-*][ \t]+\[([ xX])\]/gm)]
+    scope = {
+      title: text.match(/^#\s+(?:Milestone:\s*)?(.+)$/m)?.[1]?.trim() ?? f,
+      file: f,
+      done: boxes.filter(m => m[1] !== ' ').length,
+      total: boxes.length,
+      target: text.match(/^>\s*\*\*Target\*\*:[^\n]*?(\d{4}-\d{2}-\d{2})/mi)?.[1] ?? null,
+    }
+    since = text.match(/^>\s*\*\*Decided\*\*:\s*(\d{4}-\d{2}-\d{2})/mi)?.[1] ?? null
+    break
+  }
+
   // Hours: active session time (gaps over IDLE_MS count as idle), kept in the ledger
   // (LEDGER above) and summed from it: this week (Monday to Sunday, UTC) and since the
   // active milestone's Decided date (production/milestones/*.md, "> **Status**: Active").
@@ -297,15 +317,6 @@ async function readStats($: any): Promise<Stats> {
     const now: number = await $.clock.now()
     const dayStart = Math.floor(now / DAY_MS) * DAY_MS
     const weekStart = dayStart - ((new Date(now).getUTCDay() + 6) % 7) * DAY_MS
-    let milestone: string | null = null, milestoneFile: string | null = null, since: string | null = null
-    for (const f of (files ?? []).filter(f => /^production\/milestones\/[^/]+\.md$/.test(f)).sort()) {
-      const text = await readText(f)
-      if (!text || !/^>\s*\*\*Status\*\*:\s*Active\b/mi.test(text)) continue
-      milestone = text.match(/^#\s+(?:Milestone:\s*)?(.+)$/m)?.[1]?.trim() ?? f
-      milestoneFile = f
-      since = text.match(/^>\s*\*\*Decided\*\*:\s*(\d{4}-\d{2}-\d{2})/mi)?.[1] ?? null
-      break
-    }
     const sinceMs = since ? Date.parse(`${since}T00:00:00Z`) : null
     const from = Math.min(weekStart, sinceMs ?? weekStart)
     await sessionStamps($, transcripts, from)   // fills `seen`, one entry per transcript
@@ -324,7 +335,7 @@ async function readStats($: any): Promise<Stats> {
     hours = {
       week: toHours(ledgerMinutes(rows, dayOf(weekStart)) * 60_000),
       total: since === null ? null : toHours(ledgerMinutes(rows, since) * 60_000),
-      since, milestone, file: milestoneFile,
+      since,
     }
   } catch (err) { notes.push(`could not measure session time: ${String(err)}`) }
 
@@ -367,6 +378,7 @@ async function readStats($: any): Promise<Stats> {
     tests: count(f => /^(tests|Assets\/Tests)\//.test(f) && CODE_EXT.test(f)),
     scenarios: count(f => /^tests\/scenarios\/.+\.json$/.test(f)),
     steps,
+    scope,
     hours,
     notes,
   }
@@ -679,10 +691,13 @@ export const register: Register = on => {
           {s && <Box flexDirection="column" flexShrink={0}>
             <Section name="Task" />
             {stepRow}
+            {s.scope && <Row label="scope"
+              value={[s.scope.title,
+                s.scope.total > 0 ? `${s.scope.done}/${s.scope.total} tasks` : null,
+                s.scope.target ? `by ${s.scope.target}` : null].filter(Boolean).join(' · ')} />}
             {s.hours && <Row label="hours"
               value={[`${s.hours.week} h this week`,
-                s.hours.total !== null ? `${s.hours.total} h since ${s.hours.since}` : null,
-                s.hours.milestone].filter(Boolean).join(' · ')}
+                s.hours.total !== null ? `${s.hours.total} h since ${s.hours.since}` : null].filter(Boolean).join(' · ')}
               dim={s.hours.week === 0} />}
           </Box>}
           <Box marginTop={s ? 1 : 0}><Section name="Session" /></Box>

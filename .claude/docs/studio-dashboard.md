@@ -54,7 +54,8 @@ clipped to the rows left.
 Concept › Systems › Tech › [Pre-Prod] › Prod › Polish › Release
 TASK
 ✓ Wrote combat GDD › ● Review all GDDs › Experience gate
-hours         6.5 h this week · 21.3 h since 2026-12-01 · T0 Hypothesis Build
+scope         T0 Hypothesis Build · 14/32 tasks · by 2027-02-22
+hours         6.5 h this week · 21.3 h since 2026-12-01
 
 SESSION
 context       █████████ 25% used · 150k of 200k left ░░░░░░░░░
@@ -75,7 +76,8 @@ skill /playtest-panel
 | Title | Centred in a framed banner. `project.name` in `project.yaml`, else the heading of `design/gdd/game-concept.md`, else `design/game-brief.md`, else the folder's name |
 | Phase row | `project.stage` in `project.yaml`. Earlier phases green, the current one a green block, later ones dim. An unset or unknown stage highlights nothing and says so (run `/start` or `/project-stage-detect`) |
 | Task: step row | The checkpoint block in `production/session-state/active.md`: `**Last step:**` (✓, dim), `**Current task:**` (●, bold, half the row) and `**Next step:**`, each cut to its first clause. Without a Last step field the newest commit's subject stands in. Point at a step to underline it and open a card under the row with the field name, the checkpoint's Updated date and the full text. Without a checkpoint the row names the file it looks for |
-| Task: hours | Active Claude Code session time, measured from the timestamps in the project's transcripts in every Claude config dir on the machine (`~/.claude`, and each `~/.claude-*` a `CLAUDE_CONFIG_DIR` names, so an account switch loses nothing): gaps over 15 minutes count as idle, and two sessions open at once count once. Each refresh writes what it measured to `production/time-log.jsonl` (below) and sums the hours from that file. Shown this week (Monday to Sunday, UTC) and, when a file in `production/milestones/` has `> **Status**: Active`, since that milestone's `> **Decided**:` date, followed by its title. Transcripts are read incrementally, only the bytes added since the last refresh |
+| Task: scope | The active milestone: the file in `production/milestones/` with `> **Status**: Active`. Its title (the `# Milestone:` heading), its checklist as ticked of all (every `- [x]` and `- [ ]` line, sub-items included) and the first date on its `> **Target**:` line. A part it cannot find is left out; without an active milestone there is no row |
+| Task: hours | Active Claude Code session time, measured from the timestamps in the project's transcripts in every Claude config dir on the machine (`~/.claude`, and each `~/.claude-*` a `CLAUDE_CONFIG_DIR` names, so an account switch loses nothing): gaps over 15 minutes count as idle, and two sessions open at once count once. Each refresh writes what it measured to `production/time-log.jsonl` (below) and sums the hours from that file. Shown this week (Monday to Sunday, UTC) and, when a file in `production/milestones/` has `> **Status**: Active`, since that milestone's `> **Decided**:` date (the scope row above names it). Transcripts are read incrementally, only the bytes added since the last refresh |
 | context | This conversation's context window: used, and tokens left before it fills. Green, amber past 60%, red past 85% |
 | session / weekly limit | Your plan's usage windows, the figures `/status` shows under Usage: the 5-hour session and the weekly limit (and a gateway's spend limit), with the time until each resets. Shown once Claude Code has a reading, after the first reply; API-key sessions report none |
 | cost | The session's cost as `/cost` totals it: an estimate, not the bill |
@@ -124,7 +126,7 @@ claude plugin test tools/studio-dashboard
 The tests render the pane from a fixture project: title and highlighted phase,
 an unset stage said rather than guessed, the status line for an MCP call and a
 studio script, switching to another folder and back, the context bar and the
-plan limit bars, the step row with and without a checkpoint, the hours row
-with and without an active milestone, hours across two config dirs after an
+plan limit bars, the step row with and without a checkpoint, the scope row
+and the hours row with and without an active milestone, hours across two config dirs after an
 account switch, ledger rows that outlive their transcripts alongside a
 hand-written row, and two sessions open at once counted once.
