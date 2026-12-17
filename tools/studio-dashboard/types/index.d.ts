@@ -50,6 +50,21 @@ export type Stats = {
   } | null
   /** Where the content being built sits in the story: the checkpoint's Previous / Current / Next scene; null when none is set. */
   scene: { prev: string | null; current: string | null; next: string | null } | null
+  /**
+   * The next task: the first open top-level item of the active milestone's checklist,
+   * skipping "Optional" items and the one the checkpoint's Current task names
+   * ("task N", and "week W" when given); null without one.
+   */
+  todo: {
+    /** The item's text, continuation lines joined, markdown marks kept. */
+    text: string
+    /** The bold line or heading above it ("Week 7: bug fixes, panel, dry run"); null without one. */
+    group: string | null
+    /** Its sub-items, in order. */
+    subs: { text: string; done: boolean }[]
+    /** Open top-level items in the whole checklist, this one included. */
+    open: number
+  } | null
   /** The active milestone (production/milestones/*.md, "> **Status**: Active"); null without one. */
   scope: {
     title: string

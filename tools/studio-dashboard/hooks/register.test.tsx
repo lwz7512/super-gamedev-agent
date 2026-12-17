@@ -413,3 +413,63 @@ test('without scene fields there is no scene row', async ($, on) => {
   expect(await ui.find({ type: 'Text', text: /^scene/ })).toBeUndefined()
   await ui.unmount()
 })
+
+const TODO_MILESTONE = (m: string) => m + `
+## Tasks
+
+**Weeks 1–2: copy v3**
+
+- [x] Copy v3
+- [ ] 4. Optional: the ruts line
+
+**Week 7: bug fixes, panel, dry run**
+
+- [ ] 6. Developer dry run with the T0 kit
+- [ ] 7. Fix whatever the panel and the dry run find that blocks a session;
+  week 7 is done when no blocking bug is left
+  - [x] Dry run: the pack card
+  - [ ] Dry run: the next round
+
+**Before E3**
+
+- [ ] Choose GEQ or PXI
+`
+
+test('the todo row names the next open task, skipping optional and current ones', async ($, on) => {
+  const ACTIVE = '<!-- CHECKPOINT -->\n**Current task:** Week 7 task 6: the dry run\n<!-- /CHECKPOINT -->\n'
+  engine(on, { 'project.yaml': YAML, 'production/session-state/active.md': ACTIVE,
+    'production/milestones/t0-hypothesis-build.md': TODO_MILESTONE(MILESTONE) })
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /^○ 7\./ }))?.text)
+    .toBe('○ 7. Fix whatever the panel and the dry run find that blo…')   // cut to fit 72 columns
+  // The hover card holds the full text, the group and the sub-items.
+  expect(await ui.find({ type: 'Text', text: /week 7 is done when no blocking bug is left$/ })).toBeDefined()
+  expect((await ui.find({ type: 'Text', text: /^Next task/ }))?.text).toBe('Next task · Week 7: bug fixes, panel, dry run')
+  expect(await ui.find({ type: 'Text', text: '  ✓ Dry run: the pack card' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: '  ○ Dry run: the next round' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: '4 open in T0 Hypothesis Build' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('without a current task the todo row takes the first open, non-optional task', async ($, on) => {
+  engine(on, { 'project.yaml': YAML, 'production/milestones/t0-hypothesis-build.md': TODO_MILESTONE(MILESTONE) })
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /^○ / }))?.text).toBe('○ 6. Developer dry run with the T0 kit')
+  await ui.unmount()
+})
+
+test('without an active milestone there is no todo row', async ($, on) => {
+  engine(on, { 'project.yaml': YAML, 'production/milestones/t0-hypothesis-build.md': TODO_MILESTONE(MILESTONE).replace('Active', 'Done') })
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /^todo/ })).toBeUndefined()
+  await ui.unmount()
+})

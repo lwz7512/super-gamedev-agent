@@ -19,7 +19,7 @@ const IMAGE_EXT = /\.(png|jpe?g|webp|gif|svg|aseprite|ase|psd|tga|bmp)$/i
 const AUDIO_EXT = /\.(wav|ogg|mp3|flac|aiff?)$/i
 const CODE_ROOTS: Record<string, string> = { godot: 'src', unity: 'Assets', unreal: 'Source', web: 'src' }
 
-const stats = atom({ plugin: 'studio-dashboard', key: 'stats' } as const, null, { shape: 'stats-7' })
+const stats = atom({ plugin: 'studio-dashboard', key: 'stats' } as const, null, { shape: 'stats-8' })
 const usage = atom({ plugin: 'studio-dashboard', key: 'usage' } as const, null, { shape: 'usage-2' })
 const activity = atom({ plugin: 'studio-dashboard', key: 'activity' } as const,
   { isBusy: false, skill: null, running: [], last: null } as Activity, { shape: 'activity-1' })
@@ -156,6 +156,37 @@ const formatLedger = (rows: LedgerRow[]) => rows.map(r => JSON.stringify(r)).joi
 /** Minutes in the ledger from `from` (a YYYY-MM-DD day) on. */
 const ledgerMinutes = (rows: LedgerRow[], from: string) =>
   rows.filter(r => r.day >= from).reduce((sum, r) => sum + r.minutes, 0)
+
+/**
+ * The next task in a milestone's checklist: the first open top-level "- [ ]" item,
+ * skipping items that start "Optional" and the one `current` (the checkpoint's
+ * Current task) names as "task N" (under a group naming "week W", when it says one).
+ * Continuation lines are joined; indented "- [ ]" lines are its sub-items; the group
+ * is the nearest bold line or heading above it.
+ */
+function nextTask(text: string, current: string | null): Stats['todo'] {
+  type Item = { text: string; group: string | null; done: boolean; subs: { text: string; done: boolean }[] }
+  const items: Item[] = []
+  let group: string | null = null
+  let item: Item | null = null
+  for (const line of text.split('\n')) {
+    const head = line.match(/^\*\*(.+?)\*\*\s*$/) ?? line.match(/^#{2,}\s+(.+?)\s*$/)
+    const top = line.match(/^[-*][ \t]+\[([ xX])\][ \t]+(.*)$/)
+    const sub = line.match(/^[ \t]+[-*][ \t]+\[([ xX])\][ \t]+(.*)$/)
+    if (head) { group = head[1]!.replace(/:$/, '').trim(); item = null }
+    else if (top) { item = { text: top[2]!.trim(), group, done: top[1] !== ' ', subs: [] }; items.push(item) }
+    else if (sub && item) item.subs.push({ text: sub[2]!.trim(), done: sub[1] !== ' ' })
+    else if (item && /^[ \t]+\S/.test(line) && item.subs.length === 0) item.text += ` ${line.trim()}`
+    else if (!line.trim()) item = item && item.subs.length ? item : null
+  }
+  const open = items.filter(i => !i.done)
+  const n = current?.match(/\btask\s+(\d+)/i)?.[1]
+  const w = current?.match(/\bweek\s+(\d+)/i)?.[1]
+  const isCurrent = (i: Item) => !!n && new RegExp(`^${n}\\.\\s`).test(i.text) &&
+    (!w || new RegExp(`\\b${w}\\b`).test(i.group ?? ''))
+  const pick = open.find(i => !/^(\d+\.\s*)?Optional\b/i.test(i.text) && !isCurrent(i))
+  return pick ? { text: pick.text, group: pick.group, subs: pick.subs, open: open.length } : null
+}
 
 async function readStats($: any): Promise<Stats> {
   const notes: string[] = []
@@ -297,6 +328,7 @@ async function readStats($: any): Promise<Stats> {
   // its title, its checklist ("- [x]" done of all "- [ ]" / "- [x]" items) and the first
   // date of its "> **Target**:" line. The hours row counts from its "> **Decided**:" date.
   let scope: Stats['scope'] = null
+  let todo: Stats['todo'] = null
   let since: string | null = null
   for (const f of (files ?? []).filter(f => /^production\/milestones\/[^/]+\.md$/.test(f)).sort()) {
     const text = await readText(f)
@@ -310,6 +342,7 @@ async function readStats($: any): Promise<Stats> {
       target: text.match(/^>\s*\*\*Target\*\*:[^\n]*?(\d{4}-\d{2}-\d{2})/mi)?.[1] ?? null,
     }
     since = text.match(/^>\s*\*\*Decided\*\*:\s*(\d{4}-\d{2}-\d{2})/mi)?.[1] ?? null
+    todo = nextTask(text, field('Current task'))
     break
   }
 
@@ -384,6 +417,7 @@ async function readStats($: any): Promise<Stats> {
     scenarios: count(f => /^tests\/scenarios\/.+\.json$/.test(f)),
     steps,
     scene,
+    todo,
     scope,
     hours,
     notes,
@@ -651,6 +685,37 @@ export const register: Register = on => {
         </Box>
       : <Text dimColor italic wrap="truncate-end">no checkpoint: production/session-state/active.md</Text>
 
+    // Todo row: the next open task in the active milestone's checklist, cut to its
+    // first clause; a hover target opening its full text, group and sub-items under
+    // the row, like the step row.
+    const td = s?.todo ?? null
+    const plain = (t: string) => t.replace(/\*\*|`/g, '')
+    // A task's number ("7. ") is kept ahead of its first clause, not taken for a sentence end.
+    const numbered = (t: string) => {
+      const m = t.match(/^(\d+\.\s+)([\s\S]*)$/)
+      return m ? `${m[1]}${clause(m[2]!)}` : clause(t)
+    }
+    const todoRow = td
+      ? <Box flexDirection="column">
+          <Box flexDirection="row">
+            <Text dimColor>{'todo'.padEnd(labelW)}</Text>
+            <Text hover={{ scope: 'studio-todo', underline: true }}>
+              {`○ ${cut(numbered(plain(td.text)), Math.max(8, cols - labelW - 2))}`}
+            </Text>
+          </Box>
+          <Box width={cols} display="none"
+            hover={{ scope: 'studio-todo', display: 'flex' }}
+            borderStyle="round" borderColor="claude" paddingX={1} flexDirection="column">
+            <Text bold color="claude">Next task{td.group ? <Text dimColor> · {plain(td.group)}</Text> : null}</Text>
+            <Text wrap="wrap">{plain(td.text)}</Text>
+            {td.subs.map(x => (
+              <Text wrap="wrap" dimColor={x.done}>{`  ${x.done ? '✓' : '○'} ${plain(x.text)}`}</Text>
+            ))}
+            <Text dimColor wrap="truncate-end">{`${td.open} open${s?.scope ? ` in ${s.scope.title}` : ''}`}</Text>
+          </Box>
+        </Box>
+      : null
+
     // Scene row: previous › current › next beat of the story being built (checkpoint
     // fields), laid out like the step row: the current beat bold with half the width,
     // each part a hover target opening its full text under the row.
@@ -729,6 +794,7 @@ export const register: Register = on => {
           {s && <Box flexDirection="column" flexShrink={0}>
             <Section name="Task" />
             {stepRow}
+            {todoRow}
             {sceneRow}
             {s.scope && <Row label="scope"
               value={[s.scope.title,

@@ -1,6 +1,6 @@
 {
   "name": "studio-dashboard",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "A pane beside the chat for studio game projects: title, the seven phases with the current one highlighted, project and session statistics, and what is running now.",
   "author": { "name": "lwz7512" },
   "license": "MIT",
