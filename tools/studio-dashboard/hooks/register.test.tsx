@@ -448,9 +448,10 @@ test('the todo row names the next open task, skipping optional and current ones'
   // The hover card holds the full text, the group and the sub-items.
   expect(await ui.find({ type: 'Text', text: /week 7 is done when no blocking bug is left$/ })).toBeDefined()
   expect((await ui.find({ type: 'Text', text: /^Next task/ }))?.text).toBe('Next task · Week 7: bug fixes, panel, dry run')
-  expect(await ui.find({ type: 'Text', text: '  ✓ Dry run: the pack card' })).toBeDefined()
+  // Open sub-items are listed; done ones are only counted.
+  expect(await ui.find({ type: 'Text', text: /Dry run: the pack card/ })).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: '  ○ Dry run: the next round' })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: '4 open in T0 Hypothesis Build' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: '1 done here · 4 tasks open in T0 Hypothesis Build' })).toBeDefined()
   await ui.unmount()
 })
 

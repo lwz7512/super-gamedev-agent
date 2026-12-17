@@ -686,8 +686,9 @@ export const register: Register = on => {
       : <Text dimColor italic wrap="truncate-end">no checkpoint: production/session-state/active.md</Text>
 
     // Todo row: the next open task in the active milestone's checklist, cut to its
-    // first clause; a hover target opening its full text, group and sub-items under
-    // the row, like the step row.
+    // first clause; a hover target opening its full text, group and open sub-items
+    // under the row, like the step row. Done sub-items are only counted: they are a
+    // log of work already done, not what is left.
     const td = s?.todo ?? null
     const plain = (t: string) => t.replace(/\*\*|`/g, '')
     // A task's number ("7. ") is kept ahead of its first clause, not taken for a sentence end.
@@ -708,10 +709,13 @@ export const register: Register = on => {
             borderStyle="round" borderColor="claude" paddingX={1} flexDirection="column">
             <Text bold color="claude">Next task{td.group ? <Text dimColor> · {plain(td.group)}</Text> : null}</Text>
             <Text wrap="wrap">{plain(td.text)}</Text>
-            {td.subs.map(x => (
-              <Text wrap="wrap" dimColor={x.done}>{`  ${x.done ? '✓' : '○'} ${plain(x.text)}`}</Text>
+            {td.subs.filter(x => !x.done).map(x => (
+              <Text wrap="wrap">{`  ○ ${plain(x.text)}`}</Text>
             ))}
-            <Text dimColor wrap="truncate-end">{`${td.open} open${s?.scope ? ` in ${s.scope.title}` : ''}`}</Text>
+            <Text dimColor wrap="truncate-end">{[
+              td.subs.some(x => x.done) ? `${td.subs.filter(x => x.done).length} done here` : null,
+              `${td.open} tasks open${s?.scope ? ` in ${s.scope.title}` : ''}`,
+            ].filter(Boolean).join(' · ')}</Text>
           </Box>
         </Box>
       : null
