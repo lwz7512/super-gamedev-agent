@@ -19,7 +19,7 @@ const IMAGE_EXT = /\.(png|jpe?g|webp|gif|svg|aseprite|ase|psd|tga|bmp)$/i
 const AUDIO_EXT = /\.(wav|ogg|mp3|flac|aiff?)$/i
 const CODE_ROOTS: Record<string, string> = { godot: 'src', unity: 'Assets', unreal: 'Source', web: 'src' }
 
-const stats = atom({ plugin: 'studio-dashboard', key: 'stats' } as const, null, { shape: 'stats-6' })
+const stats = atom({ plugin: 'studio-dashboard', key: 'stats' } as const, null, { shape: 'stats-7' })
 const usage = atom({ plugin: 'studio-dashboard', key: 'usage' } as const, null, { shape: 'usage-2' })
 const activity = atom({ plugin: 'studio-dashboard', key: 'activity' } as const,
   { isBusy: false, skill: null, running: [], last: null } as Activity, { shape: 'activity-1' })
@@ -287,6 +287,11 @@ async function readStats($: any): Promise<Stats> {
   if (block || last) {
     steps = { last, lastFrom, current: field('Current task'), next: field('Next step'), updated: field('Updated') }
   }
+  // Scene: where the content being built sits in the story, from the same checkpoint
+  // (**Previous scene:**, **Current scene:**, **Next scene:**); null when none is set.
+  const scene: Stats['scene'] = block && (field('Previous scene') || field('Current scene') || field('Next scene'))
+    ? { prev: field('Previous scene'), current: field('Current scene'), next: field('Next scene') }
+    : null
 
   // Scope: the active milestone (production/milestones/*.md with "> **Status**: Active"):
   // its title, its checklist ("- [x]" done of all "- [ ]" / "- [x]" items) and the first
@@ -378,6 +383,7 @@ async function readStats($: any): Promise<Stats> {
     tests: count(f => /^(tests|Assets\/Tests)\//.test(f) && CODE_EXT.test(f)),
     scenarios: count(f => /^tests\/scenarios\/.+\.json$/.test(f)),
     steps,
+    scene,
     scope,
     hours,
     notes,
@@ -645,6 +651,38 @@ export const register: Register = on => {
         </Box>
       : <Text dimColor italic wrap="truncate-end">no checkpoint: production/session-state/active.md</Text>
 
+    // Scene row: previous › current › next beat of the story being built (checkpoint
+    // fields), laid out like the step row: the current beat bold with half the width,
+    // each part a hover target opening its full text under the row.
+    const sc = s?.scene ?? null
+    const sceneW = Math.max(8, cols - labelW)
+    const sSide = Math.max(6, Math.floor((sceneW - 8) / 4))
+    const sMid = Math.max(6, sceneW - 8 - 2 * sSide)
+    const sceneParts = sc ? ([
+      ['prev', 'Previous scene', sc.prev, cut(clause(sc.prev), sSide), { dimColor: true }],
+      ['current', 'Current scene', sc.current, `● ${cut(clause(sc.current), sMid)}`, { bold: true, color: 'claude' }],
+      ['next', 'Next scene', sc.next, cut(clause(sc.next), sSide), {}],
+    ] as const) : []
+    const sceneRow = sc
+      ? <Box flexDirection="column">
+          <Box flexDirection="row">
+            <Text dimColor>{'scene'.padEnd(labelW)}</Text>
+            {sceneParts.flatMap(([id, , , shown, style], i) => {
+              const chip = <Text {...style} hover={{ scope: `studio-scene-${id}`, underline: true, dimColor: false }}>{shown}</Text>
+              return i === 0 ? [chip] : [<Text dimColor>{' › '}</Text>, chip]
+            })}
+          </Box>
+          {sceneParts.map(([id, label, full]) => (
+            <Box width={cols} display="none"
+              hover={{ scope: `studio-scene-${id}`, display: 'flex' }}
+              borderStyle="round" borderColor="claude" paddingX={1} flexDirection="column">
+              <Text bold color="claude">{label}{st?.updated ? <Text dimColor> · checkpoint {st.updated}</Text> : null}</Text>
+              <Text wrap="wrap">{full ?? '—'}</Text>
+            </Box>
+          ))}
+        </Box>
+      : null
+
     // Bottom status line: what runs now, else what ran last.
     const lead = act.running.at(-1)
     const status = lead
@@ -691,6 +729,7 @@ export const register: Register = on => {
           {s && <Box flexDirection="column" flexShrink={0}>
             <Section name="Task" />
             {stepRow}
+            {sceneRow}
             {s.scope && <Row label="scope"
               value={[s.scope.title,
                 s.scope.total > 0 ? `${s.scope.done}/${s.scope.total} tasks` : null,

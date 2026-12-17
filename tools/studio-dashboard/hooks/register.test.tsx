@@ -382,3 +382,34 @@ test('without an active milestone there is no scope row', async ($, on) => {
   expect(await ui.find({ type: 'Text', text: /^scope/ })).toBeUndefined()
   await ui.unmount()
 })
+
+test('the scene row shows previous, current and next scene from the checkpoint', async ($, on) => {
+  const ACTIVE = `<!-- CHECKPOINT -->
+**Updated:** 2023-11-14
+**Last step:** done a thing
+**Current task:** doing a thing
+**Next step:** the next thing
+**Previous scene:** —
+**Current scene:** Opening: Qasr at dawn
+**Next scene:** The River Road
+<!-- /CHECKPOINT -->
+`
+  engine(on, { 'project.yaml': YAML, 'production/session-state/active.md': ACTIVE })
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /^● Opening/ }))?.text).toBe('● Opening: Qasr at dawn')
+  expect((await ui.find({ type: 'Text', text: /^The River Road$/ }))?.text).toBe('The River Road')
+  await ui.unmount()
+})
+
+test('without scene fields there is no scene row', async ($, on) => {
+  engine(on, { 'project.yaml': YAML, 'production/session-state/active.md': '<!-- CHECKPOINT -->\n**Current task:** x\n<!-- /CHECKPOINT -->\n' })
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'studio-dashboard', args: 'refresh' } as any)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /^scene/ })).toBeUndefined()
+  await ui.unmount()
+})

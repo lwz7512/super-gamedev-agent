@@ -48,6 +48,8 @@ export type Stats = {
     /** The checkpoint's Updated field as written. */
     updated: string | null
   } | null
+  /** Where the content being built sits in the story: the checkpoint's Previous / Current / Next scene; null when none is set. */
+  scene: { prev: string | null; current: string | null; next: string | null } | null
   /** The active milestone (production/milestones/*.md, "> **Status**: Active"); null without one. */
   scope: {
     title: string
