@@ -63,6 +63,11 @@ tastes (the `playtester` agent): on the design after E1, on the build before
 E3, and calibrated against E3's real testers. It never counts as an E3 tester.
 Reference: `.claude/docs/experience-gate.md`.
 
+For GDD reviews with nobody at the keyboard, or many docs at once,
+`/studio-delegate` is the shortcut for `/design-review`: one approval up front,
+then general-purpose agents that apply the specialists' checklists, recover
+when an agent stalls, and write `/design-review`'s verdicts and review log.
+
 ## Run-and-Verify Layer (Godot)
 
 Agents do not only read Godot code: they **play** it. `/play-verify` writes a

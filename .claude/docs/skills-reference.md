@@ -86,6 +86,7 @@ Added by this template on top of the studio's own skills; each has a reference i
 | Command | Purpose |
 |---------|---------|
 | `/design-review` | Review a game design document for completeness and consistency |
+| `/studio-delegate` | Super reviewer above the specialists: reviews and repairs one or many GDDs (or ADRs, UX specs) unattended through fault-tolerant general-purpose agents that apply the specialists' checklists as lenses; one approval up front, `/design-review`'s verdicts and review-log format, recovers stalled agents. A shortcut for `/design-review`, not for `/review-all-gdds` or `/experience-gate` |
 | `/code-review` | Architectural code review for a file or changeset |
 | `/balance-check` | Analyze game balance data, formulas, and config — flag outliers |
 | `/content-audit` | Audit GDD-specified content counts against implemented content |

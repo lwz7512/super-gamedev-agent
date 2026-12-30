@@ -57,6 +57,17 @@ skills:
     priority: critical
     category: review
 
+  - name: studio-delegate
+    spec: studio-tests/skills/review/studio-delegate.md
+    last_static: ""
+    last_static_result: ""
+    last_spec: ""
+    last_spec_result: ""
+    last_category: ""
+    last_category_result: ""
+    priority: critical
+    category: review
+
   - name: playtest-panel
     spec: studio-tests/skills/utility/playtest-panel.md
     last_static: ""
