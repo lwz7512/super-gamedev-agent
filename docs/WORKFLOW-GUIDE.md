@@ -17,13 +17,15 @@
 
 ## Layers in This Template
 
-This guide describes the studio's own pipeline. This template adds five layers
-that plug into its phases; each has a skill and a reference in `.claude/docs/`.
+This guide describes the studio's own pipeline. This template adds six layers
+that plug into its phases; each has a skill and a reference, in `.claude/docs/`
+or in the skill itself.
 
 | Phase | Added layer | What it adds there |
 |---|---|---|
 | 1 Concept, 2 Systems Design | Studio vault (`/studio-vault`) | Search earlier games' modules before designing a common system; read their lessons |
 | 2 Systems Design, 4 Pre-Production | Experience Gate (`/experience-gate`) | After the GDD reviews: is the designed loop engaging? E1 paper review and E2 systems model before architecture, E3 playtest on the first playable build; a genre success checklist scored at every milestone. `/playtest-panel` adds simulated players with their own tastes: on the design after E1, on the build before E3, calibrated after it |
+| 2 Systems Design | Super reviewer (`/studio-delegate`) | Review and repair one or many GDDs unattended, above the specialists: one approval up front, fault-tolerant agents, `/design-review`'s verdicts and review log. A shortcut for `/design-review`, not for `/review-all-gdds` or `/experience-gate` |
 | 3 Technical Setup | Run-and-verify, playtest data | `/setup-engine` offers the Godot test harness; `/playtest-data` installs telemetry |
 | 4 Pre-Production, 5 Production | Run-and-verify (`/play-verify`) | Every visible change is played from a scenario before its story closes |
 | 4 Pre-Production, 5 Production | Asset production (`/make-assets`) | Art and sound from specs, cleaned up, checked, imported, licensed |

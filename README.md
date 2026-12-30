@@ -189,13 +189,14 @@ every agent, skill and guide.
 
 ## Under the hood
 
-This template combines two open-source projects and adds five layers.
+This template combines two open-source projects and adds six layers.
 
 - **Studio:** [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios),
   the agents, workflow skills, hooks and rules. Its own tour: [docs/CCGS-README.md](docs/CCGS-README.md).
 - **Knowledge:** [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills),
   vendored unmodified in `.claude/library/`, activated per engine with `.claude/scripts/library.sh`.
 - Added layers, one reference each:
+  [super reviewer](.claude/skills/studio-delegate/SKILL.md) ·
   [run-and-verify](.claude/docs/godot-verify.md) ·
   [asset production](.claude/docs/asset-forge.md) ·
   [playtest data](.claude/docs/playtest-data.md) ·
