@@ -18,8 +18,7 @@
 ## Layers in This Template
 
 This guide describes the studio's own pipeline. This template adds six layers
-that plug into its phases; each has a skill and a reference, in `.claude/docs/`
-or in the skill itself.
+that plug into its phases; each has a skill and a reference in `.claude/docs/`.
 
 | Phase | Added layer | What it adds there |
 |---|---|---|

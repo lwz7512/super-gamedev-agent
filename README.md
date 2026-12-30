@@ -196,7 +196,7 @@ This template combines two open-source projects and adds six layers.
 - **Knowledge:** [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills),
   vendored unmodified in `.claude/library/`, activated per engine with `.claude/scripts/library.sh`.
 - Added layers, one reference each:
-  [super reviewer](.claude/skills/studio-delegate/SKILL.md) ·
+  [super reviewer](.claude/docs/studio-delegate.md) ·
   [run-and-verify](.claude/docs/godot-verify.md) ·
   [asset production](.claude/docs/asset-forge.md) ·
   [playtest data](.claude/docs/playtest-data.md) ·

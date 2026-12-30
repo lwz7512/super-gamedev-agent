@@ -69,6 +69,7 @@ For GDD reviews with nobody at the keyboard, or many docs at once,
 `/studio-delegate` is the shortcut for `/design-review`: one approval up front,
 then general-purpose agents that apply the specialists' checklists, recover
 when an agent stalls, and write `/design-review`'s verdicts and review log.
+Reference: `.claude/docs/studio-delegate.md`.
 
 ## Run-and-Verify Layer (Godot)
 

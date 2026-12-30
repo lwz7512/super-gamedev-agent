@@ -24,6 +24,8 @@ work the user wants to steer line by line.
 | Revise ADRs or UX specs after a GDD changed | `/propagate-design-change`, `/ux-review` interactively |
 | Finish a run where a specialist stalled or asked a question no one answered | Restarting it with the user present |
 
+Guide for readers: `.claude/docs/studio-delegate.md`.
+
 It does **not** replace `/review-all-gdds` (cross-document holism),
 `/experience-gate` (is it fun) or E3 playtests. Its verdicts are document
 reviews, nothing more.

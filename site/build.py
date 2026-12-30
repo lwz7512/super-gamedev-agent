@@ -39,7 +39,7 @@ RAW = f"https://raw.githubusercontent.com/{REPO}/main"
 # Guide pages: repo path -> (site path, title, summary, group). Order is reading order.
 GUIDE_GROUPS = [
     ("Getting started", "How the studio works, from an idea to a shipped game."),
-    ("Layers", "The five layers this template adds, one reference each."),
+    ("Layers", "The six layers this template adds, one reference each."),
     ("Reference", "Skill chains, the knowledge library, engine versions."),
 ]
 GUIDES = {
@@ -51,6 +51,8 @@ GUIDES = {
         "After the GDD reviews: is the designed loop engaging? Paper review, systems model, playtest, a genre success checklist, and a panel of simulated players with their own tastes.", "Getting started"),
     "docs/CCGS-README.md": ("guide/studio.html", "Studio layer tour",
         "The full Claude Code Game Studios feature tour: hooks, rules, rigor tiers and studio mode.", "Getting started"),
+    ".claude/docs/studio-delegate.md": ("guide/studio-delegate.html", "Super reviewer",
+        "Design docs reviewed and repaired unattended: one approval, fault-tolerant agents with the specialists' checklists, /design-review's verdicts.", "Layers"),
     ".claude/docs/studio-vault.md": ("guide/studio-vault.html", "Studio vault",
         "Memory across games: reusable modules with tests, lessons with evidence, and addenda to library skills.", "Layers"),
     ".claude/docs/godot-verify.md": ("guide/godot-verify.html", "Run-and-verify (Godot)",
@@ -98,6 +100,9 @@ GUIDE_MAPS = {
         "Each layer joins the pipeline at its own phases. Run-and-verify and playtest data are Godot-only; "
         "evals check the studio itself, not your game.",
         [
+            (".claude/docs/studio-delegate.md", "review", "When GDDs need review and nobody is at the keyboard", [
+                (2, 2, "bar", "Review and repair the GDDs unattended"),
+                (4, 5, "any", "Re-review a GDD after a design change")]),
             (".claude/docs/studio-vault.md", "vault", "Before a common system; after each milestone", [
                 (1, 2, "bar", "Search earlier games' modules and lessons"),
                 (5, 6, "point", "Harvest lessons and modules after milestones")]),

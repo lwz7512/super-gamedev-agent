@@ -1,6 +1,6 @@
 # Evals — Does the Combined Studio Still Work?
 
-This template joins two upstream projects and adds four layers of its own.
+This template joins two upstream projects and adds six layers of its own.
 Each part tests itself; nothing else tests the joints between them: an agent
 naming a library skill that upstream renamed, a router that lost its patch, a
 skill that says "write the file" overriding the studio's ask-first rule, a

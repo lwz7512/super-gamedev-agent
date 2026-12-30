@@ -239,7 +239,7 @@ a.code-link:hover code { text-decoration: underline; }
 .pm-key.pm-point::before { border: 2px solid var(--accent); border-radius: 8px; }
 .pm-key.pm-any::before { border: 1px dashed var(--accent); }
 .studio { --lane: var(--studio); } .knowledge { --lane: var(--knowledge); } .base { --lane: var(--muted); }
-.verify { --lane: #2f9e6e; } .assets { --lane: #b65bd6; } .playtest { --lane: #2c8fd6; } .vault { --lane: #c9932a; } .evals { --lane: #6d4cff; } .gate { --lane: #0d9488; }
+.verify { --lane: #2f9e6e; } .assets { --lane: #b65bd6; } .playtest { --lane: #2c8fd6; } .vault { --lane: #c9932a; } .evals { --lane: #6d4cff; } .gate { --lane: #0d9488; } .review { --lane: #d9573b; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .verify { --lane: #5fd49c; }
   :root:not([data-theme="light"]) .assets { --lane: #d99cf0; }
@@ -247,6 +247,7 @@ a.code-link:hover code { text-decoration: underline; }
   :root:not([data-theme="light"]) .vault { --lane: #f0c46a; }
   :root:not([data-theme="light"]) .evals { --lane: #a996ff; }
   :root:not([data-theme="light"]) .gate { --lane: #5eead4; }
+  :root:not([data-theme="light"]) .review { --lane: #f4937c; }
 }
 :root[data-theme="dark"] .verify { --lane: #5fd49c; }
 :root[data-theme="dark"] .assets { --lane: #d99cf0; }
@@ -254,6 +255,7 @@ a.code-link:hover code { text-decoration: underline; }
 :root[data-theme="dark"] .vault { --lane: #f0c46a; }
 :root[data-theme="dark"] .evals { --lane: #a996ff; }
 :root[data-theme="dark"] .gate { --lane: #5eead4; }
+:root[data-theme="dark"] .review { --lane: #f4937c; }
 /* guide cards share their phase-map lane's colour */
 .card.lane-card { border-left: 4px solid var(--lane); border-color: color-mix(in srgb, var(--lane) 45%, var(--border)); border-left-color: var(--lane); }
 .card.lane-card:hover { border-color: var(--lane); }
