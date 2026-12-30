@@ -1,17 +1,19 @@
-# Super Gamedev Agent -- Studio, Knowledge, and Five Added Layers
+# Super Gamedev Agent -- Studio, Knowledge, and Six Added Layers
 
 Indie game development managed through 50 coordinated Claude Code subagents
 (the **studio layer**, from Claude Code Game Studios), backed by 79 engine,
 discipline, genre and publishing skills across 12 engines (the **knowledge
-layer**, from awesome-gamedev-agent-skills), and five layers this template adds
-so agents can play the game, make its assets, learn from playtests, carry
-lessons between games and check that it all still fits together. Each agent
-owns a specific domain, enforcing separation of concerns and quality.
+layer**, from awesome-gamedev-agent-skills), and six layers this template adds
+so agents can review design docs unattended, play the game, make its assets,
+learn from playtests, carry lessons between games and check that it all still
+fits together. Each agent owns a specific domain, enforcing separation of
+concerns and quality.
 
 | Layer | Use it for | Entry point |
 |---|---|---|
 | Studio | what to build and how the work flows | `/start`, `/prototype`, `/next-step` |
 | Knowledge | how to build it correctly in this engine | `router` skill, agents' Knowledge Library |
+| Super reviewer | reviewing and repairing GDDs unattended, above the specialists | `/studio-delegate` |
 | Run-and-verify | playing the game to check a change (Godot) | `/play-verify` |
 | Asset production | art and sound, cleaned up, checked, licensed | `/make-assets` |
 | Playtest data | what people and bots did, where they got stuck | `/playtest-data` |
